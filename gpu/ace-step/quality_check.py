@@ -11,6 +11,7 @@
   silence_gap  곡 중간(앞 3초 · 끝 6초 제외)에 4초 넘는 무음
   clipping     0 dBFS 에 붙은 샘플이 0.1% 넘음, 또는 길게 붙은 구간이 많음 (찢어지는 소리)
   muffled      고음이 거의 없음 (4~10kHz 에너지가 전체의 -30dB 아래 = 먹먹한 깡통 소리)
+  (2026-12-04) 멜로디 · 박자: melody_check.py → 경고만 (key_drift · key_blur · tempo_unstable · beat_gap) · 측정값은 m 에
   loop_lyric   받아쓰기에서 같은 줄이 3번 넘게 연달아 나오는데, 가사에는 그렇게 쓰여 있지 않음 (도돌이표 버그)
 경고(warns) 는 버리지 않고 기록만 해요.
 """
@@ -140,6 +141,16 @@ def check(path: str, lyrics: str = '', heard_lines: list[str] | None = None) -> 
     mu, m['hf_db'] = muffled(x)
     if mu:
         faults.append('muffled')
+    try:   # 멜로디 · 박자 (2026-12-04 · 기록만 · 기준 잡히면 사고로 올려요)
+        try:
+            import yarr_melody_check as mel
+        except ImportError:
+            import melody_check as mel
+        mw, mm = mel.check_pcm(x)
+        warns += mw
+        m.update(mm)
+    except Exception as e:  # noqa: BLE001  못 재도 곡은 그대로
+        m['mel_err'] = str(e)[:60]
     if heard_lines:
         lp, m['loop_n'], what = loop_lyric(heard_lines, lyrics)
         if lp:   # 받아쓰기(whisper)도 스스로 같은 줄을 되풀이하곤 해서 경고만 (2026-11-20 · 나도-댄스2 에서 잘못 걸림)

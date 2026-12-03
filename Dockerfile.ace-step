@@ -33,6 +33,8 @@ RUN /opt/conda/bin/python -m pip install --no-cache-dir -c /tmp/torch-pin.txt "p
 COPY gpu/ace-step/stems.py /app/yarr_stems.py
 COPY gpu/ace-step/vocal_check.py /app/yarr_vocal_check.py
 COPY gpu/ace-step/quality_check.py /app/yarr_quality_check.py
+# Melody / beat check (2026-12-04): key drift · tempo · beat gaps (numpy only) · warns only for now
+COPY gpu/ace-step/melody_check.py /app/yarr_melody_check.py
 # Edit tools (2026-11-07): section timing (align.py · same whisper model) · mix/key/tempo uses ffmpeg in handler.py
 COPY gpu/ace-step/align.py /app/yarr_align.py
 # Repaint splice (2026-11-25): only the re-sung section goes back into the original take (ffmpeg + numpy, nothing new to install)
