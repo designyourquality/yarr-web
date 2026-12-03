@@ -110,6 +110,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.scn i{animation:none}}
 body.has-scn{background:var(--bg)}
 .wrap{position:relative;z-index:1}
+/* 📷 내 사진 뮤비 (2026-12-03 · 보낸 사람이 사진을 넣었을 때만): LP 대신 폴라로이드가 박자에 맞춰 넘어가요 */
+.pho{display:none;position:absolute;inset:0}
+.has-pho .pho{display:block}.has-pho .lp,.has-pho .arm{display:none}
+.has-pho .deck{aspect-ratio:4/5;padding:0;background:none;border:0;box-shadow:none}
+.pho .pol{position:absolute;inset:4% 6% 4%;background:#F7F4EE;padding:10px 10px 40px;border-radius:6px;box-shadow:0 16px 36px rgba(0,0,0,.6);transition:opacity 1s,transform 1s}
+.pho .pol i{display:block;width:100%;height:100%;background:#222 center/cover no-repeat}
+.pho .pol.l{transform:rotate(-2.5deg)}.pho .pol.r{transform:rotate(2deg)}
+.pho .pol.off{opacity:0}
+.pho .grp{position:absolute;left:0;right:0;bottom:calc(4% + 9px);text-align:center;font-family:'Nanum Pen Script',cursive;font-size:24px;color:#3B2A1E;pointer-events:none}
+.has-pho .scn i.on{opacity:.75}
+.has-pho .scn i{filter:blur(18px) brightness(.7);animation:none;inset:-40px}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 </style>
 </head>
 <body class="load">
@@ -130,6 +142,7 @@ body.has-scn{background:var(--bg)}
       <span class="led"></span>
       <div class="lp"><div class="label"><small>FOR YOU</small><span id="lpTitle"></span></div></div>
       <div class="arm" aria-hidden="true"><i></i><b></b></div>
+      <div class="pho" aria-hidden="true"><div class="pol l" id="p0"><i></i></div><div class="pol r off" id="p1"><i></i></div><div class="grp" id="grp"></div></div>
     </div>
     <div class="meta"><h2 id="title"></h2><p id="sub"></p></div>
     <div class="ctrl">
@@ -152,6 +165,7 @@ body.has-scn{background:var(--bg)}
 
   <section class="err"><h1>선물을 찾을 수 없어요</h1><p>링크가 잘못됐거나, 보낸 사람이 선물을 거둬들였어요.<br>보낸 분께 링크를 다시 받아 주세요.</p></section>
 </div>
+<canvas id="fx" aria-hidden="true"></canvas>
 <audio id="au" preload="none"></audio>
 <script>
 (() => {
@@ -172,6 +186,41 @@ body.has-scn{background:var(--bg)}
     el.style.backgroundImage = `url('${u}')`; el.classList.add('on'); L[1 - sceneL].classList.remove('on');
   }
 
+  // 📷 내 사진 뮤비: 3.5초(8박쯤)마다 다음 사진 · 배경은 같은 사진을 흐리게
+  let photos = null, photoK = -1, photoL = 0, fxKind = 'none';
+  const SLIDE = 3.5;
+  function photo(k) {
+    if (!photos || k === photoK) return;
+    photoK = k;
+    const u = photos[k % photos.length];
+    photoL = 1 - photoL;
+    const P = [$('p0'), $('p1')], L = document.querySelectorAll('#scn i');
+    P[photoL].firstElementChild.style.backgroundImage = `url('${u}')`;
+    P[photoL].classList.remove('off'); P[1 - photoL].classList.add('off');
+    L[photoL].style.backgroundImage = `url('${u}')`; L[photoL].classList.add('on'); L[1 - photoL].classList.remove('on');
+    const nx = photos[(k + 1) % photos.length]; if (nx) { const im = new Image(); im.src = nx; }
+  }
+  // 눈 · 꽃가루 (12월 기본은 눈)
+  const cv = $('fx'), cx = cv.getContext('2d');
+  const parts = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 3, v: 0.02 + Math.random() * 0.05, w: Math.random() * 6.28, c: ['#FFE23C', '#FF6B6B', '#5AC8FF', '#FFFFFF', '#8CFF78'][Math.floor(Math.random() * 5)] }));
+  let fxLast = performance.now();
+  function fxTick(now) {
+    const dt = Math.min(0.1, (now - fxLast) / 1000); fxLast = now;
+    if (!au.paused) {
+      const D = devicePixelRatio || 1, W = cv.width = cv.clientWidth * D, H = cv.height = cv.clientHeight * D;
+      cx.clearRect(0, 0, W, H);
+      for (const q of parts) {
+        q.y += q.v * dt * (fxKind === 'confetti' ? 1.6 : 1); q.w += dt * 2;
+        if (q.y > 1.05) { q.y = -0.05; q.x = Math.random(); }
+        const x = (q.x + Math.sin(q.w) * 0.01) * W, y = q.y * H;
+        cx.fillStyle = fxKind === 'snow' ? 'rgba(255,255,255,.85)' : q.c;
+        if (fxKind === 'snow') { cx.beginPath(); cx.arc(x, y, q.r * D, 0, 6.28); cx.fill(); }
+        else { cx.save(); cx.translate(x, y); cx.rotate(q.w); cx.fillRect(-4 * D, -2 * D, 8 * D, 4 * D); cx.restore(); }
+      }
+    }
+    requestAnimationFrame(fxTick);
+  }
+
   const fail = () => { document.body.className = 'bad'; };
   const mmss = (s) => (isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
 
@@ -183,8 +232,14 @@ body.has-scn{background:var(--bg)}
   }
 
   function render(g) {
+    // 받는 사람 없이 '우리끼리 간직'한 곡이면 모임 노래로 보여요 (2026-12-03)
+    const ours = !g.to && !g.from && !g.occasion;
     const to = g.to ? `${g.to}에게` : '당신에게';
-    $('envTo').textContent = `${to} 🎁`;
+    $('envTo').textContent = ours ? (g.group ? `${g.group} 🎵` : '우리 노래 🎵') : `${to} 🎁`;
+    if (ours) {
+      document.querySelector('.env h1').innerHTML = '우리 노래가<br>도착했어요';
+      document.querySelector('.label small').textContent = 'FOR US';
+    }
     $('envFrom').textContent = g.from ? `보낸 사람 · ${g.from}` : '';
     $('title').textContent = g.title || '노래 선물';
     $('lpTitle').textContent = g.title || '';
@@ -212,6 +267,19 @@ body.has-scn{background:var(--bg)}
     scenes = Array.isArray(g.scenes) ? g.scenes : null;
     if (scenes && scenes.some(Boolean)) { document.body.classList.add('has-scn'); scenes.forEach((u) => { if (u) { const im = new Image(); im.src = u; } }); scene(0); }
     else scenes = null;
+    // 📷 내 사진이 있으면 AI 장면 대신 내 사진 뮤비로
+    photos = Array.isArray(g.photos) ? g.photos.filter(Boolean) : null;
+    if (photos && photos.length) {
+      scenes = null;
+      document.body.classList.add('has-scn', 'has-pho');
+      $('grp').textContent = g.group || '';
+      fxKind = g.fx === 'snow' || g.fx === 'confetti' ? g.fx : (g.fx === 'auto' && new Date().getMonth() === 11 ? 'snow' : 'none');
+      if (fxKind !== 'none') requestAnimationFrame(fxTick);
+      photo(0);
+    } else photos = null;
+    if (ours) {
+      $('endH').dataset.ours = '1';
+    }
   }
 
   function setIcon(play) { $('ppIcon').setAttribute('d', play ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z'); $('pp').setAttribute('aria-label', play ? '일시 정지' : '재생'); }
@@ -226,12 +294,20 @@ body.has-scn{background:var(--bg)}
     if (endShown || !gift) return;
     endShown = true;
     const who = (gift.from || '').trim();
+    if ($('endH').dataset.ours) {
+      $('endH').textContent = '우리 노래, 어땠어요?';
+      $('endP').textContent = '우리 모임 이야기로 노래를 만들고 사진을 넣으면 이런 뮤비가 돼요.';
+      $('replyL').textContent = '나도 우리 노래 만들기';
+      document.body.classList.add('done');
+      return;
+    }
     $('endH').textContent = who ? `${who}님의 마음이 전해졌나요?` : '마음이 전해졌나요?';
     $('replyL').textContent = who ? `${who}님께 답가 보내기` : '답가 보내기';
     document.body.classList.add('done');
     if (au.ended || au.paused) setTimeout(() => $('endc').scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);   // 듣는 중엔 화면을 끌어내리지 않아요
   }
   $('reply').addEventListener('click', () => {
+    if ($('endH').dataset.ours) { location.href = 'https://yarrmusic.com/app/'; return; }
     // 이름 · 받은 선물 열쇠(ref: 답가 추적 · 096)는 주소에 싣지 않고 같은 사이트 저장소로 앱(/app)에 넘겨요 (30분 안 · 한 번 쓰면 지워요)
     try { localStorage.setItem('flutter.yarr_gift_reply', JSON.stringify(JSON.stringify({ to: (gift.from || '').slice(0, 12), from: (gift.to || '').slice(0, 12), ref: token, at: Date.now() }))); } catch (_) {}
     location.href = 'https://yarrmusic.com/app/?gift=reply';
@@ -245,6 +321,7 @@ body.has-scn{background:var(--bg)}
     $('seek').value = String(Math.round((au.currentTime / au.duration) * 1000));
     $('cur').textContent = mmss(au.currentTime);
     if (scenes) scene(Math.min(5, Math.floor((au.currentTime / au.duration) * 6)));
+    if (photos) photo(Math.floor(au.currentTime / SLIDE));
     // 흐르는 가사: 곡 진행만큼 천천히 내려가요 (직접 스크롤하면 8초 동안 멈춰요)
     const box = $('lyrics');
     if (Date.now() - userScroll > 8000 && box.scrollHeight > box.clientHeight) {

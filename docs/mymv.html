@@ -47,7 +47,7 @@ body.done .end{display:flex}
 body.playing .cover{display:none}
 .err{display:none}
 body.bad .err{display:flex}
-body.bad .cover{display:none}
+body.bad .cover:not(.err),body.bad .pol,body.bad .bar{display:none}
 .end a{background:#FF6B24;padding:12px 22px;border-radius:99px;font-weight:800;color:#fff;text-decoration:none}
 </style>
 </head>
