@@ -439,8 +439,8 @@ html,body{background:var(--bg)}
 .trk{border-color:rgba(255,255,255,.06)!important}
 .trk:hover{border-color:rgba(255,140,0,.45)!important}
 /* 휴대폰으로 매장 웹을 열었을 때만: 하루 종일 틀려면 앱 안내 (2026-11-04) */
-.safe-note{display:flex;gap:12px;align-items:flex-start;margin:0 0 14px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(52,211,153,.12),rgba(52,211,153,.03));border:1px solid rgba(52,211,153,.35)}
-.safe-note .sn-ic{font-size:20px;line-height:1.2}.safe-note b{display:block;font-size:14px;color:#D1FAE5;line-height:1.45}
+.safe-note{display:block;margin:0 0 14px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(52,211,153,.12),rgba(52,211,153,.03));border:1px solid rgba(52,211,153,.35)}
+.safe-note summary{display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none}.safe-note summary::-webkit-details-marker{display:none}.safe-note .sn-ic{display:inline-flex;color:#6EE7B7}.safe-note .sn-more{margin-left:auto;flex:none;font-size:12px;color:#6EE7B7}.safe-note[open] .sn-more{opacity:.5}.safe-note p{padding-left:28px}.safe-note b{display:block;font-size:14px;color:#D1FAE5;line-height:1.45}
 .safe-note p{margin:4px 0 0;font-size:12.5px;color:var(--soft,#A1A1AA);line-height:1.55}.safe-note a{color:#6EE7B7}
 .rpt{font:inherit;font-size:11px;padding:4px 7px;border-radius:999px;border:1px solid var(--line,rgba(255,255,255,.12));background:none;color:#A1A1AA;cursor:pointer;text-decoration:none;white-space:nowrap}.rpt:hover{border-color:rgba(248,113,113,.6);color:#FCA5A5}
 .appnudge{display:none;align-items:center;gap:12px;margin:0 0 14px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(255,122,31,.14),rgba(255,122,31,.04));border:1px solid rgba(255,140,0,.35)}
@@ -525,9 +525,9 @@ body:not([data-tab="chart"]) #xmasBar{display:none!important}
     <h2 class="sec" id="listTitle">TOP <span id="topN">100</span> <small id="listSub">지난 7일 재생 기준</small> <a class="rule" href="chart.html" title="차트를 어떻게 세는지 공개해요">집계 기준</a><span class="rgn" id="rgn" role="group" aria-label="차트 나라"></span></h2>
     <div class="filters" id="filters">
       <button data-f="all" class="on">전체</button>
-      <button data-f="vocal">🎙️ 보컬곡</button>
-      <button data-f="inst">🎹 연주곡</button>
-      <button data-f="store" class="sf">🏪 매장 재생 가능</button>
+      <button data-f="vocal"><svg class="ni sm" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3"/></svg> 보컬곡</button>
+      <button data-f="inst"><svg class="ni sm" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3z M7 6v7 M11 6v7 M15 6v7 M19 6v7"/></svg> 연주곡</button>
+      <button data-f="store" class="sf"><svg class="ni sm" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-5h13L20 9 M4 9h16v11H4z M10 20v-5h4v5"/></svg> 매장 재생 가능</button>
     </div>
   </div>
   <div class="srch" role="search"><input id="q" type="search" enterkeyhint="search" autocomplete="off" maxlength="40" placeholder="🔍 노래 찾기 · 제목 · 가사 · 장르 · 분위기 · 크리에이터" aria-label="노래 찾기"><button id="qClear" hidden aria-label="검색 지우기">✕</button><div class="hint" id="qHint" hidden></div></div>
@@ -579,9 +579,9 @@ body:not([data-tab="chart"]) #xmasBar{display:none!important}
 <!-- 매장 -->
 <section class="view" id="v-store">
   <!-- 매장 BGM 안심 안내 (2026-11-05): 약관 · 확인서와 같은 범위로만 (법적 보증은 아님) -->
-  <div class="safe-note" role="note"><span class="sn-ic">🛡️</span><div><b>매장에서 트는 곡은 저작권 신탁단체(KOMCA 등)에 등록되지 않은 AI 창작곡만 골라요</b>
-    <p>YARR 매장 모드는 검수에서 신탁단체 비등록 · AI 생성으로 확인된 곡만 틀어서, 신탁단체가 매장에서 걷는 공연사용료 대상 곡이 아니에요. 실연자 · 음반제작자 공연보상금(음실련 · 음산협) 해당 여부는 판례가 없어 해당 단체에 확인하고 있어요. 참고로 50㎡(약 15평) 미만 영업장과 전통시장은 공연권료(공연사용료 + 공연보상금) 납부 대상이 아니에요. 다른 음원(라디오 · 일반 스트리밍 등)을 함께 틀면 그 곡은 따로 확인해 주세요. 안내와 이용 확인서는 YARR 검수 결과를 알려 드리는 것이며 법률 자문이나 법적 보증은 아니에요 (<a href="terms.html">이용약관</a>).</p></div></div>
-  <p class="note" style="margin:-4px 0 14px">🔈 매장 스피커에 PC · 휴대폰을 연결했다면 알림 소리를 꺼 두세요 (윈도우 '알림 끄기 · 방해 금지', 휴대폰 '방해 금지 모드'). 메신저 알림음이 음악 사이로 매장에 나가지 않아요.</p>
+  <details class="safe-note" role="note"><summary><span class="sn-ic"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4"/></svg></span><b>신탁단체(KOMCA 등)에 등록되지 않은 AI 창작곡만 틀어요</b><span class="sn-more">자세히</span></summary>
+    <p>YARR 매장 모드는 검수에서 신탁단체 비등록 · AI 생성으로 확인된 곡만 틀어서, 신탁단체가 매장에서 걷는 공연사용료 대상 곡이 아니에요. 실연자 · 음반제작자 공연보상금(음실련 · 음산협) 해당 여부는 판례가 없어 해당 단체에 확인하고 있어요. 참고로 50㎡(약 15평) 미만 영업장과 전통시장은 공연권료(공연사용료 + 공연보상금) 납부 대상이 아니에요. 다른 음원(라디오 · 일반 스트리밍 등)을 함께 틀면 그 곡은 따로 확인해 주세요. 안내와 이용 확인서는 YARR 검수 결과를 알려 드리는 것이며 법률 자문이나 법적 보증은 아니에요 (<a href="terms.html">이용약관</a>).</p>
+    <p>매장 스피커에 PC · 휴대폰을 연결했다면 알림 소리를 꺼 두세요 (윈도우 '알림 끄기 · 방해 금지', 휴대폰 '방해 금지 모드'). 메신저 알림음이 음악 사이로 매장에 나가지 않아요.</p></details>
   <div id="storeLoading" class="login glass"><p class="soft" style="margin:0">매장 정보를 확인하는 중…</p></div>
 
   <div id="storeLogin" class="login glass hidden">
@@ -604,8 +604,8 @@ body:not([data-tab="chart"]) #xmasBar{display:none!important}
 
   <div id="storeDeck" class="hidden">
     <div class="appnudge" role="note">
-      <div style="flex:1;min-width:0"><b>📱 휴대폰으로 매장에서 하루 종일 튼다면 앱이 더 안정적이에요</b>
-        <p>브라우저는 화면이 꺼지거나 다른 앱을 쓰면 휴대폰에 따라 재생이 멈출 수 있어요. 앱은 화면 꺼짐 방지 · 인터넷이 끊겨도 받아 둔 곡으로 이어 틀기 · 영업시간 자동 켜기를 지원해요.</p></div>
+      <div style="flex:1;min-width:0"><b>휴대폰으로 하루 종일 튼다면 앱이 더 안정적이에요</b>
+        <p>화면 꺼짐 · 인터넷 끊김에도 이어서 틀고, 영업시간에 저절로 켜져요.</p></div>
       <button class="btn" data-modal="mApp">앱 알아보기</button>
     </div>
     <div class="deck glass">
