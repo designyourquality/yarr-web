@@ -47,7 +47,8 @@ DIT = os.environ.get('ACE_DIT', 'acestep-v15-turbo')
 LM = os.environ.get('ACE_LM', 'acestep-5Hz-lm-1.7B')
 CKPT = os.environ.get('ACE_CKPT', '/tmp/ace_ckpt')
 RUNPOD_HF_CACHE = os.environ.get('RUNPOD_HF_CACHE', '/runpod-volume/huggingface-cache/hub')
-MAIN_REPO_DIR = 'models--ACE-Step--Ace-Step1.5'
+# RunPod 'Model' 칸은 ACE-Music/Ace-Step1.5 (저장소 이름이 바뀜) · 예전 이름도 같이 찾아요 (2026-12-04)
+MAIN_REPO_DIRS = ('models--ACE-Music--Ace-Step1.5', 'models--ACE-Step--Ace-Step1.5')
 LANGS = {'ko', 'en', 'ja', 'zh', 'es', 'fr', 'de', 'pt', 'it', 'ru', 'unknown'}
 
 _DIT = None
@@ -64,8 +65,8 @@ MASTER_AF = 'equalizer=f=4500:t=q:w=0.8:g=-2,equalizer=f=220:t=q:w=0.9:g=1.5,aco
 def shadow_cached_checkpoints() -> bool:
     """RunPod 가 미리 받아 둔 모델(읽기 전용)을 쓰기 가능한 폴더에 '그림자'로 만들어요.
     큰 가중치 파일은 링크만 걸고, ACE-Step 이 시작할 때 덮어쓰는 .py 파일만 복사해요 → 10GB 를 다시 받지 않아요."""
-    snaps = os.path.join(RUNPOD_HF_CACHE, MAIN_REPO_DIR, 'snapshots')
-    if not os.path.isdir(snaps):
+    snaps = next((p for p in (os.path.join(RUNPOD_HF_CACHE, d, 'snapshots') for d in MAIN_REPO_DIRS) if os.path.isdir(p)), None)
+    if not snaps:
         return False
     revs = sorted(os.listdir(snaps))
     if not revs:
