@@ -11,8 +11,9 @@ import {
 import { ComposeDraft, ChordSlot, composeBars, composeRes } from './seq-core.js?v=20261113';
 import { mountSequencer } from './seq-ui.js?v=20261115';
 import { mountUpload, mountMine, ICONS } from './studio-upload.js?v=20261160';
+import { ni, GENRE_ART, GENRE_TOP } from '../neon/icons.js?v=20261205';
 
-const V = '20261146';
+const V = '20261205';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* */ } } };
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -68,6 +69,9 @@ function watchRanges(el) {
 export async function mount(el, bridge) {
   B = bridge; root = el;
   watchRanges(el);
+  if (!document.getElementById('neonCss')) { // 네온 아이콘 · 장르 카드 (2026-12-05)
+    const l = document.createElement('link'); l.id = 'neonCss'; l.rel = 'stylesheet'; l.href = new URL(`../neon/neon.css?v=${V}`, import.meta.url).href; document.head.appendChild(l);
+  }
   if (!document.getElementById('studioCss')) {
     const l = document.createElement('link'); l.id = 'studioCss'; l.rel = 'stylesheet'; l.href = new URL(`./studio.css?v=${V}`, import.meta.url).href; document.head.appendChild(l);
   }
@@ -288,20 +292,22 @@ function renderMake() {
   <div class="st-grid mk">
     <div>
       <div class="st-card mk-card">
-        <div class="st-tabs mode"><button data-vocal="0" class="${vocal ? '' : 'on'}">🎹 연주곡 · 매장 · 차트</button><button data-vocal="1" class="${vocal ? 'on' : ''}">🎤 보컬곡 · 내 가사로</button></div>
+        <div class="st-tabs mode"><button data-vocal="0" class="${vocal ? '' : 'on'}">${ni('piano')}연주곡 · 매장 · 차트</button><button data-vocal="1" class="${vocal ? 'on' : ''}">${ni('mic')}보컬곡 · 내 가사로</button></div>
         <p class="mk-sub">모드를 바꾸면 그 모드의 공간 · BPM · 장르로 바로 바뀌어요 (이전 세팅이 남지 않아요)</p>
       </div>
-      ${vocal && giftUi() ? `<div class="st-card mk-card"><div class="mk-h">01 · 🎁 선물 노래<span class="mk-tag">GIFT MODE</span></div>
+      ${vocal && giftUi() ? `<div class="st-card mk-card"><div class="mk-h"><span class="mk-n">1</span>${ni('gift')}선물 노래<span class="mk-tag">GIFT MODE</span></div>
         <p class="mk-sub" style="margin:0">주제 · 분위기는 아래 선물 인터뷰 답으로 정해져요. 어떤 날을 고르면 장르 · BPM · 제목이 바로 맞춰져요.</p>
         <button class="seq-key" data-giftoff="1" style="margin-top:10px">↩ 일반 보컬곡으로 돌아가기</button></div>` : `      <div class="st-card mk-card">
-        <div class="mk-h">01 · ${vocal ? (S.byTheme ? '어떤 이야기 · 감정의 노래인가요?' : '어떤 분위기의 곡인가요?') : '어디서 틀 곡인가요?'}<span class="mk-tag">${vocal && S.byTheme ? 'AUTO BPM &amp; GENRE SYNC' : 'SPACE STATION'}</span></div>
-        ${vocal ? `<div class="chips" style="margin-bottom:8px"><button class="chip-b${S.byTheme ? ' on' : ''}" data-bytheme="1">💬 주제 · 감정으로</button><button class="chip-b${S.byTheme ? '' : ' on'}" data-bytheme="0">📍 장소 분위기로</button></div>` : ''}
+        <div class="mk-h"><span class="mk-n">1</span>${vocal ? (S.byTheme ? '어떤 이야기 · 감정의 노래인가요?' : '어떤 분위기의 곡인가요?') : '어디서 틀 곡인가요?'}<span class="mk-tag">${vocal && S.byTheme ? 'AUTO BPM &amp; GENRE SYNC' : 'SPACE STATION'}</span></div>
+        ${vocal ? `<div class="chips" style="margin-bottom:8px"><button class="chip-b${S.byTheme ? ' on' : ''}" data-bytheme="1">${ni('story', 'ni sm')} 주제 · 감정으로</button><button class="chip-b${S.byTheme ? '' : ' on'}" data-bytheme="0">${ni('station', 'ni sm')} 장소 분위기로</button></div>` : ''}
         ${vocal && S.byTheme ? `<div class="chips">${THEMES.map(([k, n]) => `<button class="chip-b${r.theme === k ? ' on' : ''}" data-theme="${k}">${esc(n)}</button>`).join('')}</div>` : `<div class="chips st-groups">${STATION_GROUPS.map(([name], i) => `<button class="chip-b grp${i === g ? ' on' : ''}" data-stg="${i}">${esc(name)}${i === selG && i !== g ? ' •' : ''}</button>`).join('')}</div>
         <div class="mk-div"></div><div class="chips">${STATION_GROUPS[g][1].map((c) => ST[c]).filter(Boolean).map((s) => `<button class="chip-b${s.code === r.station ? ' on' : ''}" data-st="${s.code}">${esc(s.tag)}</button>`).join('')}</div>`}
       </div>`}
-      ${vocal ? lyricsCard() + (giftUi() ? '' : voiceCard()) : ''}
+      ${vocal ? lyricsCard() : ''}
+      ${giftUi() ? '' : genreCard(vocal ? 3 : 2)}
+      ${vocal && !giftUi() ? voiceCard() : ''}
       ${giftUi() ? '' : `<div class="st-card mk-card mk-pro${S.pro ? ' open' : ''}">
-        <button class="mk-pro-h" id="mPro"><div><b>🎛 프로 하드웨어 컨트롤</b><small>장르 · ${vocal ? '' : '주인공 악기 · '}곡 흐름 · 분위기 노브 · 길이${vocal ? ' · 곡 시작' : ''} · <em>🎹 멜로디 직접 찍기</em></small></div><span class="mk-fold">${S.pro ? '▲ 접기' : '▼ 펼치기'}</span></button>
+        <button class="mk-pro-h" id="mPro"><span class="ni-tile">${ni('sliders')}</span><div><b>고급 옵션</b><small>${vocal ? '' : '주인공 악기 · '}곡 흐름 · 분위기 노브 · 템포 · 길이${vocal ? ' · 곡 시작' : ''} · <em>멜로디 직접 찍기</em></small></div><span class="mk-fold">${S.pro ? '▲ 접기' : '▼ 펼치기'}</span></button>
         ${S.pro ? `<div class="mk-pro-b">${proPanel()}</div>` : ''}
       </div>`}
     </div>
@@ -343,11 +349,13 @@ function gqPreview() {
 /** 02 · 가사: ✨ AI 작사 | ✍️ 직접 쓰기 | 🎁 선물 인터뷰 (2026-11-11 · 한 자리에서 바꿔요) */
 function lyricsCard() {
   const tab = S.lyTab;
-  const tabs = [['ai', '✨ AI 작사'], ['own', '✍️ 직접 쓰기'], ['gift', '🎁 선물 인터뷰']];
+  // 2026-12-05 시안: 이야기로 · 내 가사로 · 사진으로 · 선물 (사진으로 = AI 작사에 사진을 크게)
+  const tabs = [['ai', 'story', '이야기로'], ['own', 'lyrics', '내 가사로'], ['photo', 'photo', '사진으로'], ['gift', 'gift', '선물']];
   return `<div class="st-card mk-card">
-    <div class="mk-h">02 · 가사<span class="r"><span class="seg">${tabs.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-lytab="${k}">${n}</button>`).join('')}</span></span></div>
+    <div class="mk-h"><span class="mk-n">2</span>가사</div>
+    <div class="ly-tabs" role="tablist">${tabs.map(([k, ic, n]) => `<button role="tab" class="${tab === k ? 'on' : ''}" data-lytab="${k}">${ni(ic, 'ni sm')}${n}</button>`).join('')}</div>
     ${S.gift && tab !== 'gift' ? giftSummary() : ''}
-    ${tab === 'ai' ? aiTab() : tab === 'own' ? ownTab() : giftTab()}
+    ${tab === 'ai' ? aiTab() : tab === 'photo' ? photoTab() : tab === 'own' ? ownTab() : giftTab()}
   </div>`;
 }
 function lyPreview() {
@@ -359,10 +367,32 @@ function aiTab() {
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="st-note" style="margin:0;flex:1">💡 한 줄만 적어도 돼요 · 누를 때마다 다른 시점 · 다른 이야기로 써요</span><span class="st-cnt" style="margin:0"><span id="mStoryN">${S.story.length}</span>/150</span></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-top:8px">
       <label class="btn sub" style="padding:8px 12px;font-size:12.5px">📷 사진 첨부<input type="file" accept="image/*" id="mPhoto" hidden></label>
-      <button class="btn" id="mAi" style="padding:8px 14px;font-size:13px">${S.aiDraft ? '✨ 다시 쓰기' : '✨ 가사 쓰기'}</button>
+      <button class="btn" id="mAi" style="padding:8px 14px;font-size:13px">${ni('sparkle', 'ni sm flat')} ${S.aiDraft ? '다시 쓰기' : '가사 쓰기'}</button>
     </div>
     ${S.photo ? `<div style="display:flex;gap:10px;align-items:center;margin-top:10px"><img src="${S.photo.url}" style="width:56px;height:56px;object-fit:cover;border-radius:10px"><span class="st-note" style="margin:0;flex:1">이 사진의 분위기로 가사를 써요 · 사진은 저장하지 않아요</span><button class="seq-x" id="mPhotoX" title="사진 빼기">✕</button></div>` : ''}
     ${lyPreview()}`;
+}
+/** 📷 사진으로 (2026-12-05): 사진 한 장 → 분위기 · 이야기로 AI 작사 · 한 줄은 선택 */
+function photoTab() {
+  return `${S.photo ? `<div class="ph-pick"><img src="${S.photo.url}" alt="고른 사진"><div><b>이 사진의 분위기로 가사를 써요</b><small>사진은 저장하지 않아요</small><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><label class="btn sub" style="padding:6px 10px;font-size:12px">다른 사진<input type="file" accept="image/*" id="mPhoto" hidden></label><button class="btn sub" id="mPhotoX" style="padding:6px 10px;font-size:12px">빼기</button></div></div></div>`
+    : `<label class="ph-drop"><span class="ni-tile" style="width:48px;height:48px;border-radius:14px">${ni('photo', 'ni lg')}</span><b>사진 한 장 올리기</b><small>사진 속 분위기 · 이야기로 가사와 곡을 만들어요</small><input type="file" accept="image/*" id="mPhoto" hidden></label>`}
+    <textarea class="st-ta" id="mStory" maxlength="150" style="min-height:48px;margin-top:10px" placeholder="덧붙일 한 줄 (선택) · 예: 처음 같이 간 바닷가">${esc(S.story)}</textarea>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap"><span class="st-cnt" style="margin:0;flex:1"><span id="mStoryN">${S.story.length}</span>/150</span>
+      <button class="btn" id="mAi" style="padding:8px 14px;font-size:13px" ${S.photo ? '' : 'disabled'}>${ni('sparkle', 'ni sm flat')} ${S.aiDraft ? '다시 쓰기' : '사진으로 가사 쓰기'}</button></div>
+    ${lyPreview()}`;
+}
+/** 장르 카드 (2026-12-05 시안): 인기 8개 네온 그림 + 전체 25개 펼치기 · 안 고르면 자동 · 고른 걸 다시 누르면 자동 */
+function genreCard(no) {
+  const r = S.recipe, cur = r.genre || 'auto';
+  const top = GENRE_TOP.filter((k) => GENRE[k]);
+  const curOut = cur !== 'auto' && !top.includes(cur);
+  return `<div class="st-card mk-card">
+    <div class="mk-h"><span class="mk-n">${no}</span>장르<span class="mk-sub2">${cur === 'auto' ? '안 고르면 자동' : esc(GENRE[cur] || '')}</span>${S.gift ? '' : ''}</div>
+    <div class="gcards">${top.map((k) => `<button class="gcard${cur === k ? ' on' : ''}" data-genre="${k}" aria-pressed="${cur === k}"><img src="${GENRE_ART[k]}" alt="" loading="lazy"><b>${esc(GENRE[k].replace(' 댄스', '').replace(' · 소울', ''))}</b></button>`).join('')}
+      <button class="gcard all${S.moreGenres || curOut ? ' on2' : ''}" id="mMoreG">${ni('genre', 'ni lg')}<b>${S.moreGenres ? '접기' : `전체 ${GENRES.length - 1}개`}</b><small>${curOut ? esc(GENRE[cur]) : '트로트 · 국악 · 하우스 …'}</small></button></div>
+    ${S.moreGenres ? `<div class="chips" style="margin-top:12px">${chips(GENRES, cur, 'data-genre')}</div>` : ''}
+    ${S.gift ? '<p class="st-note">🎁 선물곡은 만들 때마다 어울리는 장르로 돌아가요 · 고르면 고른 장르로 고정</p>' : ''}
+  </div>`;
 }
 function ownTab() {
   const r = S.recipe, pr = lyricsProblem(S.ly.v, S.ly.c, S.bridgeOn ? S.ly.b : '');
@@ -431,8 +461,9 @@ function voiceCard() {
   const quick = voicePicks(S.tone, S.recipe.genre);
   const tuneV = (k) => (S.tune[k] || 0) + 1;
   return `<div class="st-card mk-card">
-    <div class="mk-h">03 · 목소리<span class="mk-tag">${esc(voiceLabel(S.tone))}</span></div>
-    <div class="chips">${quick.map((id) => `<button class="chip-b${id === S.tone ? ' on' : ''}" data-tone="${id}">${esc(voiceLabel(id))}</button>`).join('')}<button class="chip-b" id="mAllVoices">${S.allVoices ? '접기 ▴' : `+ 목소리 ${VOICES.length}종 전체 ▾`}</button></div>
+    <div class="mk-h"><span class="mk-n">4</span>목소리<span class="mk-sub2">${S.recipe.genre && S.recipe.genre !== 'auto' ? `${esc(GENRE[S.recipe.genre] || '')}에 추천` : '추천'}</span><span class="mk-tag">${esc(voiceLabel(S.tone))}</span></div>
+    <div class="vcards">${quick.slice(0, 3).map((id, i) => { const v = VOICES.find((x) => x.id === id); return `<button class="vcard${id === S.tone ? ' on' : ''}" data-tone="${id}"><span class="va va${i}">${ni(v?.cat === 'm' ? 'mic' : v?.cat === 'g' ? 'headphones' : 'voice', 'ni flat')}</span><span class="vt"><b>${esc(voiceLabel(id))}</b><small>${esc(v?.desc || '')}</small></span><span class="vw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>`; }).join('')}</div>
+    <div class="chips" style="margin-top:8px">${quick.slice(3).map((id) => `<button class="chip-b${id === S.tone ? ' on' : ''}" data-tone="${id}">${esc(voiceLabel(id))}</button>`).join('')}<button class="chip-b" id="mAllVoices">${S.allVoices ? '접기 ▴' : `목소리 ${VOICES.length}종 전체 ▾`}</button></div>
     ${S.allVoices ? `<div class="chips" style="margin-top:10px">${chips(VOICE_CATS, S.voiceCat, 'data-vcat')}</div>
       <div class="chips" style="margin-top:8px">${VOICES.filter((v) => v.cat === S.voiceCat).map((v) => `<button class="chip-b${v.id === S.tone ? ' on' : ''}" data-tone="${v.id}">${esc(v.label)}</button>`).join('')}</div>` : ''}
     <p class="st-note">${esc(VOICES.find((v) => v.id === S.tone)?.desc || '예전에 쓰던 목소리예요. 이 곡은 그대로 이어서 만들 수 있어요.')} · 같은 버튼이어도 곡마다 조금씩 다르게 불러요.</p>
@@ -447,13 +478,11 @@ function voiceCard() {
 
 function proPanel() {
   const r = S.recipe, vocal = S.vocal;
-  const shown = S.moreGenres ? GENRES : GENRES.filter((g, i) => i < 16 || g[0] === r.genre);
+  // 장르는 위 장르 카드로 옮겼어요 (2026-12-05)
   return `<div>
-    <div class="mk-l">장르${S.gift ? '<span class="r">🎁 선물곡은 만들 때마다 어울리는 장르로 돌아가요 · 고르면 고른 장르로 고정</span>' : ''}</div>
-    <div class="chips">${chips(shown, r.genre, 'data-genre')}<button class="chip-b" id="mMoreG">${S.moreGenres ? '접기 ▴' : `+ 장르 ${GENRES.length - 16}개 더 보기 ▾`}</button></div>
-    ${vocal ? '' : `<div class="mk-l">주인공 악기</div><div class="chips">${chips(LEADS, r.lead, 'data-lead')}</div>`}
-    <div class="mk-l">곡 흐름</div><div class="chips">${chips(FLOWS, r.flow, 'data-flow')}</div>
-    <div class="chips" style="margin-top:10px;align-items:center"><button class="chip-b${r.spark ? ' on' : ''}" data-spark="1">✨ 실험적으로</button><span class="st-note" style="margin:0 0 0 6px">다른 장르를 하나 섞고 뜻밖의 악기를 넣어요. 더 독특하지만 낯설 수 있어요.</span></div>
+    ${vocal ? '' : `<div class="mk-l" style="margin-top:0">주인공 악기</div><div class="chips">${chips(LEADS, r.lead, 'data-lead')}</div>`}
+    <div class="mk-l"${vocal ? ' style="margin-top:0"' : ''}>곡 흐름</div><div class="chips">${chips(FLOWS, r.flow, 'data-flow')}</div>
+    <div class="chips" style="margin-top:10px;align-items:center"><button class="chip-b${r.spark ? ' on' : ''}" data-spark="1">${ni('sparkle', 'ni sm')} 실험적으로</button><span class="st-note" style="margin:0 0 0 6px">다른 장르를 하나 섞고 뜻밖의 악기를 넣어요. 더 독특하지만 낯설 수 있어요.</span></div>
     <div class="mk-div"></div>
     <div class="mk-l">분위기 노브<span class="r">차가움↔따뜻함 · 한가함↔바쁨(BPM 연동) · 깔끔함↔빈티지</span></div>
     ${KNOBS.map(([k, label, lo, hi]) => `<div class="st-range mk-knob"><span class="${r[k] <= 1 ? 'on' : ''}">${lo}</span><input type="range" min="0" max="4" step="1" value="${r[k]}" data-knob="${k}"><span class="r ${r[k] >= 3 ? 'on' : ''}">${hi}</span></div>`).join('')}
@@ -462,7 +491,7 @@ function proPanel() {
     <div class="mk-l">곡 길이</div><div class="chips">${chips(DURATIONS.map((d) => [String(d), `${d}초`]), String(r.duration), 'data-dur')}</div>
     ${vocal ? `<div class="mk-l">곡 시작</div><div class="chips">${chips(OPENINGS, r.opening || 'auto', 'data-opening')}</div>` : ''}
     <div class="mk-div"></div>
-    <div class="mk-cmp"><div><b>🎹 멜로디 직접 찍기 (스텝 시퀀서)</b><small>도트로 음표 · 코드 · 드럼을 찍으면 그 멜로디대로 연주 · 노래해요. 켜면 오른쪽(폰은 아래)에 스텝 시퀀서가 열려요.</small></div><label class="sw"><input type="checkbox" id="mCompose" ${S.composeOn ? 'checked' : ''}><i></i></label></div>
+    <div class="mk-cmp"><span class="ni-tile">${ni('keys')}</span><div><b>멜로디 직접 찍기 (스텝 시퀀서)</b><small>도트로 음표 · 코드 · 드럼을 찍으면 그 멜로디대로 연주 · 노래해요. 켜면 오른쪽(폰은 아래)에 스텝 시퀀서가 열려요.</small></div><label class="sw"><input type="checkbox" id="mCompose" ${S.composeOn ? 'checked' : ''}><i></i></label></div>
   </div>`;
 }
 
@@ -565,7 +594,7 @@ function bindMake() {
     if (d.lhook) { S.aiHook = !S.aiHook; return renderMake(); }
     if (d.leng) { S.aiEng = S.aiEng === d.leng ? 'none' : d.leng; return renderMake(); }
     if (d.st) { S.stGroup = null; r.theme = 'none'; if (r.station !== d.st) { const wasDef = S.title === defaultTitle(r.station); r.station = d.st; r.warmth = r.energy = r.texture = 2; if (wasDef) S.title = defaultTitle(d.st); ls.set('yarr_web_studio_station', d.st); } return renderMake(); }
-    if (d.genre) { r.genre = d.genre; if (S.gift) S.gift.lock = true; return renderMake(); }
+    if (d.genre) { r.genre = r.genre === d.genre && t.classList.contains('gcard') ? 'auto' : d.genre; if (S.gift) S.gift.lock = r.genre !== 'auto'; return renderMake(); }
     if (t.id === 'mMoreG') { S.moreGenres = !S.moreGenres; return renderMake(); }
     if (d.vcat) { S.voiceCat = d.vcat; return renderMake(); }
     if (d.tone) { S.tone = d.tone; S.voiceCat = VOICES.find((v) => v.id === d.tone)?.cat || S.voiceCat; return renderMake(); }

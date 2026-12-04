@@ -455,8 +455,26 @@ html,body{background:var(--bg)}
 .endcard{position:fixed;left:50%;bottom:104px;z-index:61;transform:translate(-50%,12px);opacity:0;pointer-events:none;transition:all .3s;width:min(92vw,420px);box-sizing:border-box;padding:16px 18px;border-radius:18px;border:1px solid rgba(255,94,26,.45);background:rgba(20,22,34,.97);box-shadow:0 20px 40px rgba(0,0,0,.5)}
 .endcard.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.endcard .x{position:absolute;right:10px;top:8px;background:none;border:0;color:#A1A1AA;font-size:16px;cursor:pointer}
 </style>
+<link rel="stylesheet" href="neon/neon.css?v=20261205">
+<style>
+/* 2026-12-05 차트 줄 정리: 오른쪽은 매장 표시 · 변주 · ⋯ 메뉴만 */
+.trk .right .st-ok{display:inline-flex;color:#6EE7B7}
+.trk .right .fk2,.trk .right .more{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:34px;height:34px;padding:0 8px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:#D4D4D8;cursor:pointer;font:inherit;font-size:12px;font-weight:700}
+.trk .right .fk2{color:#FDBA74;border-color:rgba(251,146,60,.35)}
+.trk .right .fk2:hover,.trk .right .more:hover{border-color:rgba(255,138,61,.6);color:#FFC49A}
+.ht .ni{width:11px;height:11px;vertical-align:-1px;filter:none}
+.rowmenu{position:fixed;z-index:9500;min-width:210px;padding:6px;border-radius:14px;background:#17181D;border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 40px rgba(0,0,0,.55)}
+.rowmenu a,.rowmenu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:10px;border:0;background:none;color:#E4E4E7;font:inherit;font-size:13.5px;text-align:left;text-decoration:none;cursor:pointer}
+.rowmenu a:hover,.rowmenu button:hover{background:rgba(255,255,255,.06)}
+.rowmenu small{display:block;font-size:11px;color:var(--soft);margin-top:1px}
+.rowmenu .ni{color:#FFB07A}
+@media (max-width:560px){.trk .right .fk2 span{display:none}}
+/* 컨테스트 띠는 차트 탭에서만 · 닫으면 이 탭에서는 다시 안 보여요 */
+body:not([data-tab="chart"]) #xmasBar{display:none!important}
+#xmasBar .xx{background:none;border:0;color:var(--soft);font-size:18px;cursor:pointer;padding:4px 8px}
+</style>
 </head>
-<body class="paused">
+<body class="paused" data-tab="chart">
 <div class="mesh" id="mesh"></div><div class="noise"></div>
 
 <header>
@@ -480,7 +498,7 @@ html,body{background:var(--bg)}
 </header>
 
 <main class="wrap">
-<div class="nudge xmas" id="xmasBar" hidden><span>🎄 <b>크리스마스 노래 컨테스트</b> · <span data-x>12/1 접수 시작</span> · 가사 한 줄이면 참가 · 1위 문화상품권 10만원 + Pro 6개월</span><a class="btn" data-play="xmas" href="https://play.google.com/store/apps/details?id=kr.dyq.yarr" rel="noopener">앱에서 참가하기</a></div>
+<div class="nudge xmas" id="xmasBar" hidden><span>🎄 <b>크리스마스 노래 컨테스트</b> · <span data-x>12/1 접수 시작</span> · 가사 한 줄이면 참가 · 1위 문화상품권 10만원 + Pro 6개월</span><a class="btn" data-play="xmas" href="https://play.google.com/store/apps/details?id=kr.dyq.yarr" rel="noopener">앱에서 참가하기</a><button class="xx" id="xmasX" aria-label="닫기">×</button></div>
 
 <!-- 차트 -->
 <section class="view on" id="v-chart">
@@ -497,12 +515,11 @@ html,body{background:var(--bg)}
           <button class="btn gold" data-modal="mAward">🏆 월간 1~3위 보너스 안내</button>
           <button class="btn sub mk" data-tab="studio">✨ 내 곡 만들기</button>
         </div>
-        <p class="note">• 웹에서 들은 곡은 아직 차트 순위와 크리에이터 정산에 들어가지 않아요. 앱에서 들으면 차트에 반영돼요.</p>
       </div>
       <div id="spotWrap"></div>
     </div>
   </div>
-  <div class="nudge" id="chartNudge"><span>💛 응원하는 곡을 1위로 · <b>앱에서 들어야 차트 순위에 반영돼요</b> (웹 재생은 순위에 들어가지 않아요)</span><a class="btn" data-play="chart" href="https://play.google.com/store/apps/details?id=kr.dyq.yarr" rel="noopener">앱 받기</a></div>
+  <div class="nudge" id="chartNudge"><span>💛 응원하는 곡을 1위로 · <b>앱에서 들어야 차트 순위에 반영돼요</b> (웹 재생은 순위 · 정산에 들어가지 않아요)</span><a class="btn" data-play="chart" href="https://play.google.com/store/apps/details?id=kr.dyq.yarr" rel="noopener">앱 받기</a></div>
 
   <div class="listhead">
     <h2 class="sec" id="listTitle">TOP <span id="topN">100</span> <small id="listSub">지난 7일 재생 기준</small> <a class="rule" href="chart.html" title="차트를 어떻게 세는지 공개해요">집계 기준</a><span class="rgn" id="rgn" role="group" aria-label="차트 나라"></span></h2>
@@ -835,7 +852,9 @@ html,body{background:var(--bg)}
     const d = new Date().toLocaleDateString('sv', { timeZone: 'Asia/Seoul' }), bar = $('xmasBar');
     if (!bar || d > '2026-12-24') return;
     bar.querySelector('[data-x]').textContent = d < '2026-12-01' ? '12/1 접수 시작' : d <= '2026-12-20' ? '접수 중 · 12/20까지' : '12/24 결과 발표';
+    try { if (sessionStorage.getItem('yarr_xmas_x')) return; } catch { /* */ }
     bar.hidden = false;
+    $('xmasX').onclick = () => { bar.hidden = true; try { sessionStorage.setItem('yarr_xmas_x', '1'); } catch { /* */ } };
   })();
   // 🎵 곡을 끝까지 들으면 한 번만 (이 탭에서 처음 한 번 · 12초 뒤 저절로 닫혀요)
   let endShown = false;
@@ -890,6 +909,13 @@ html,body{background:var(--bg)}
     return '<span class="mv eq" title="어제와 같은 순위">–</span>';
   }
   // 차트 카드 (2026-11-05 · 서버 track_cards): 사람 손길 뱃지 · BPM · 키 · 장르 · 목소리 · 스테이션 순위 · 원곡 (프롬프트 · 가사는 안 와요)
+  // 네온 아이콘 (docs/neon/icons.js 와 같은 선 · 2026-12-05)
+  const NIP = { ai: 'M4 4h16v16H4z M8 15l2-6 2 6 M8.7 13h2.6 M15 9v6', lyrics: 'M4 20l4-1 11-11-3-3L5 16z M14 7l3 3', keys: 'M3 6h18v12H3z M7 6v7 M11 6v7 M15 6v7 M19 6v7',
+    scissors: 'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M8.5 7.5L20 18 M8.5 16.5L20 6', voice: 'M3 12h2 M7 8v8 M11 5v14 M15 9v6 M19 11v2',
+    store: 'M4 9l1.5-5h13L20 9 M4 9h16v11H4z M10 20v-5h4v5', bolt: 'M13 2L4 14h7l-1 8 9-12h-7z', more: 'M5 12h.01 M12 12h.01 M19 12h.01', report: 'M5 21V4 M5 4h11l-2 4 2 4H5',
+    embed: 'M8 8l-5 4 5 4 M16 8l5 4-5 4 M14 5l-4 14' };
+  const ni = (n, c = 'ni') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${NIP[n]}"/></svg>`;
+  const TOUCH_IC = { lyrics: 'lyrics', melody: 'keys', repaint: 'scissors', voice: 'voice' };
   const TOUCH = { lyrics: ['✍️', '직접 작사', '사람이 직접 쓴 가사예요'], melody: ['🎹', '멜로디 직접 작곡', '시퀀서로 음표 · 코드를 직접 찍은 곡이에요'],
     repaint: ['✂️', '구간 다듬음', '구간 다시 만들기로 부분을 다듬은 곡이에요'], voice: ['🎚️', '목소리 디렉팅', '음역 · 질감 · 감정 등 목소리를 직접 조절한 곡이에요'],
     ai: ['🤖', 'AI 생성', '레시피 버튼만으로 AI가 만든 곡이에요'] };
@@ -900,11 +926,12 @@ html,body{background:var(--bg)}
   function cardHtml(t) {
     const c = t.card; if (!c) return '';
     // 🤖 AI 는 모든 곡에 늘 붙여요 (2026-11-08 · AI 기본법 표시) · 사람 손길 배지는 그 옆에
-    const touch = '<span class="ht ai" title="AI로 만든 곡이에요">🤖 AI</span>' + (c.touch || []).filter((k) => k !== 'ai' && TOUCH[k]).map((k) => `<span class="ht ${k}" title="${TOUCH[k][2]}">${TOUCH[k][0]} ${TOUCH[k][1]}</span>`).join('');
-    const tags = [t.bpm ? `${t.bpm} BPM` : '', c.key || '', t.genre || '', c.voice && VOICE_SHORT[c.voice] ? VOICE_SHORT[c.voice] : ''].filter(Boolean);
+    // 2026-12-05 정리: 줄에는 AI 표시 + 사람 손길 하나 + 장르만 · BPM · 조성 · 목소리 · 스테이션 순위는 장르에 마우스를 올리면 보여요
+    const hands = (c.touch || []).filter((k) => k !== 'ai' && TOUCH[k]);
+    const touch = `<span class="ht ai" title="AI로 만든 곡이에요">${ni('ai')} AI</span>` + hands.slice(0, 1).map((k) => `<span class="ht ${k}" title="${hands.map((h) => TOUCH[h][1]).join(' · ')} · ${TOUCH[k][2]}">${ni(TOUCH_IC[k])} ${TOUCH[k][1]}${hands.length > 1 ? ` +${hands.length - 1}` : ''}</span>`).join('');
     const s = c.station && ST[c.station];
-    const st = s ? `${s.emoji} ${s.name}${c.srank ? ` ${c.srank}위` : ''}` : '';
-    return `<span class="cd">${touch}${tags.map((x) => `<span class="rt">${esc(x)}</span>`).join('')}${st ? `<span class="rt">${esc(st)}</span>` : ''}${c.parent ? (c.lang && c.parent.lang && c.lang !== c.parent.lang
+    const more = [t.bpm ? `${t.bpm} BPM` : '', c.key || '', c.voice && VOICE_SHORT[c.voice] ? VOICE_SHORT[c.voice] : '', s ? `${s.name}${c.srank ? ` ${c.srank}위` : ''}` : '', t.engine || ''].filter(Boolean).join(' · ');
+    return `<span class="cd">${touch}${t.genre ? `<span class="rt" title="${esc(more)}">${esc(t.genre)}</span>` : ''}${c.parent ? (c.lang && c.parent.lang && c.lang !== c.parent.lang
       ? `<button class="par fam" data-family="${esc(t.id)}" title="'${esc(c.parent.title)}'와 같은 분위기의 다국어 버전이에요 · 눌러서 가계도 보기">${FLAG[c.lang] || '🌐'} 다국어 버전 · 원곡: ${esc(c.parent.title)}</button>`
       : `<button class="par fam" data-family="${esc(t.id)}" title="이 곡은 '${esc(c.parent.title)}'의 세팅으로 만든 변주곡이에요 · 눌러서 가계도 보기">🔗 원곡: ${esc(c.parent.title)}</button>`) : ''}${c.forks > 0 ? `<button class="fam" data-family="${esc(t.id)}" title="이 곡을 원곡으로 만든 변주곡 가계도 보기">🌳 변주 ${c.forks}곡</button>` : ''}</span>`;
   }
@@ -959,13 +986,30 @@ html,body{background:var(--bg)}
       <span class="no${no <= 3 && ranked ? ' top' : ''}">${no}${ranked ? moveHtml(t.move) : ''}</span>
       <span class="cover md ph" style="${coverCss(t)}">${coverEmo(t)}</span>
       <span style="min-width:0"><b>${esc(t.title)}</b>${t.by === 'lyrics' ? '<span class="bylyr" title="가사에 찾는 말이 들어 있어요">가사</span>' : ''}<span class="sub">${esc(t.artist)}${t.card ? '' : `${t.genre ? ' · ' + esc(t.genre) : ''} · ${kindOf(t)}`}</span>${cardHtml(t)}${waveHtml(t)}</span>
-      <span class="right"><a class="rpt" data-report href="${reportHref(t)}" title="권리 침해 신고 (운영팀 메일 · 24시간 안에 확인해요)" aria-label="권리 침해 신고">🚨</a><button class="emb" data-embed="${esc(t.id)}" title="블로그 · 노션 · 사이트에 넣는 미니 플레이어 코드 복사" aria-label="위젯 코드 복사">&lt;/&gt;</button>${t.card?.fork ? `<button class="fk" data-fork="${esc(t.id)}" title="이 곡의 세팅(장르 · 노브 · 목소리 · 멜로디)으로 내 버전 만들기 · 가사는 직접 써요">⚡ 변주</button>` : ''}${t.engine ? `<span class="eng">${esc(t.engine)}</span>` : ''}<span class="badge ${t.store ? 'store' : 'chart'}" title="${t.store ? '매장 BGM으로도 나와요' : '사람이 쓴 가사가 들어간 곡이라 매장 BGM에서는 빠지고, 차트 · 스테이션 듣기에만 나와요'}">${t.store ? '매장 가능' : '매장 제외'}</span></span>
+      <span class="right">${t.store ? `<span class="st-ok" title="매장 BGM으로도 나와요" aria-label="매장 가능">${ni('store')}</span>` : ''}${t.card?.fork ? `<button class="fk2" data-fork="${esc(t.id)}" title="이 곡의 세팅(장르 · 노브 · 목소리 · 멜로디)으로 내 버전 만들기 · 가사는 직접 써요">${ni('bolt', 'ni sm')}<span>변주</span></button>` : ''}<button class="more" data-more="${esc(t.id)}" title="더 보기 · 신고 · 퍼가기" aria-label="더 보기">${ni('more')}</button></span>
     </div>`;
+  }
+  // ⋯ 메뉴 (2026-12-05): 신고 · 퍼가기 · 매장 여부 · 엔진을 한 곳에
+  function rowMenu(btn, t) {
+    document.querySelector('.rowmenu')?.remove(); if (!t) return;
+    const m = document.createElement('div'); m.className = 'rowmenu'; m.setAttribute('role', 'menu');
+    m.innerHTML = `<button data-m="embed" role="menuitem">${ni('embed')}<span>퍼가기 코드 복사<small>블로그 · 노션 · 사이트에 넣는 미니 플레이어</small></span></button>
+      <a data-m="report" role="menuitem" href="${reportHref(t)}">${ni('report')}<span>권리 침해 신고<small>운영팀 메일 · 24시간 안에 확인해요</small></span></a>
+      <button data-m="info" role="menuitem" disabled style="cursor:default">${ni('store')}<span>${t.store ? '매장 BGM으로도 나와요' : '매장 BGM 제외 곡'}<small>${t.store ? '차트 · 스테이션 · 매장' : '사람이 쓴 가사가 들어가 차트 · 스테이션에만 나와요'}${t.engine ? ' · ' + esc(t.engine) : ''}</small></span></button>`;
+    document.body.appendChild(m);
+    const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.right - w))}px`;
+    m.style.top = `${r.bottom + 6 + h > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6}px`;
+    const close = () => { m.remove(); removeEventListener('pointerdown', out, true); removeEventListener('scroll', close, true); };
+    const out = (e) => { if (!m.contains(e.target)) close(); };
+    setTimeout(() => { addEventListener('pointerdown', out, true); addEventListener('scroll', close, true); }, 0);
+    m.onclick = (e) => { const it = e.target.closest('[data-m]'); if (!it) return; if (it.dataset.m === 'embed') { copyEmbed(t.id, t.title); close(); } else if (it.dataset.m === 'report') setTimeout(close, 50); };
+    m.querySelector('[data-m]')?.focus();
   }
   function bindRows(el, getList) {
     const src = () => (el.id === 'stationList' ? `station:${curStation}` : 'chart');
-    el.onclick = (e) => { const pv = e.target.closest('[data-prev]'); if (pv) { e.stopPropagation(); return preview(getList(), pv.dataset.prev); } const fk = e.target.closest('[data-fork]'); if (fk) { e.stopPropagation(); return forkTo(fk.dataset.fork); } if (e.target.closest('[data-report]')) { e.stopPropagation(); return; } const em = e.target.closest('[data-embed]'); if (em) { e.stopPropagation(); return copyEmbed(em.dataset.embed, getList().find((x) => x.id === em.dataset.embed)?.title); } const fm = e.target.closest('[data-family]'); if (fm) { e.stopPropagation(); return openFamily(fm.dataset.family, getList(), src()); } const r = e.target.closest('.trk'); if (r) listenPlay(getList(), +r.dataset.i, src()); };
-    el.onkeydown = (e) => { const pv = e.target.closest('[data-prev]'); if (pv && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); return preview(getList(), pv.dataset.prev); } if (e.target.closest('[data-fork],[data-family],[data-embed],[data-report]')) return; if (e.key === 'Enter' || e.key === ' ') { const r = e.target.closest('.trk'); if (r) { e.preventDefault(); listenPlay(getList(), +r.dataset.i, src()); } } };
+    el.onclick = (e) => { const pv = e.target.closest('[data-prev]'); if (pv) { e.stopPropagation(); return preview(getList(), pv.dataset.prev); } const fk = e.target.closest('[data-fork]'); if (fk) { e.stopPropagation(); return forkTo(fk.dataset.fork); } if (e.target.closest('[data-report]')) { e.stopPropagation(); return; } const em = e.target.closest('[data-embed]'); if (em) { e.stopPropagation(); return copyEmbed(em.dataset.embed, getList().find((x) => x.id === em.dataset.embed)?.title); } const mo = e.target.closest('[data-more]'); if (mo) { e.stopPropagation(); return rowMenu(mo, getList().find((x) => x.id === mo.dataset.more)); } const fm = e.target.closest('[data-family]'); if (fm) { e.stopPropagation(); return openFamily(fm.dataset.family, getList(), src()); } const r = e.target.closest('.trk'); if (r) listenPlay(getList(), +r.dataset.i, src()); };
+    el.onkeydown = (e) => { const pv = e.target.closest('[data-prev]'); if (pv && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); return preview(getList(), pv.dataset.prev); } if (e.target.closest('[data-fork],[data-family],[data-embed],[data-report],[data-more]')) return; if (e.key === 'Enter' || e.key === ' ') { const r = e.target.closest('.trk'); if (r) { e.preventDefault(); listenPlay(getList(), +r.dataset.i, src()); } } };
   }
   function stationCards(el, opts = {}) {
     const list = opts.only ? STATIONS.slice(0, opts.only) : STATIONS;

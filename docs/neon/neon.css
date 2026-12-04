@@ -1,0 +1,21 @@
+/* YARR 네온 아이콘 · 장르 카드 공용 스타일 (2026-12-05) */
+.ni{width:18px;height:18px;flex:none;vertical-align:-3px;filter:drop-shadow(0 0 3px currentColor)}
+.ni.sm{width:14px;height:14px;vertical-align:-2px;filter:drop-shadow(0 0 2px currentColor)}
+.ni.lg{width:24px;height:24px;filter:drop-shadow(0 0 5px currentColor)}
+.ni.flat{filter:none}
+.ni-o{color:#FFB07A}.ni-p{color:#F472B6}.ni-c{color:#67E8F9}.ni-g{color:#6EE7B7}.ni-y{color:#FDE68A}.ni-v{color:#C4B5FD}
+/* 네온 타일 (아이콘을 둥근 상자에) */
+.ni-tile{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:11px;background:rgba(255,138,61,.12);border:1px solid rgba(255,138,61,.28);color:#FFB07A;flex:none}
+/* 장르 네온 카드 */
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.gcard{position:relative;height:96px;border-radius:16px;overflow:hidden;border:1.5px solid rgba(255,255,255,.08);background:#0b0b0d;padding:0;display:flex;align-items:flex-end;justify-content:flex-start;cursor:pointer;color:#fff;font:inherit;transition:transform .15s,border-color .15s,box-shadow .15s}
+.gcard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gcard::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+.gcard b{position:relative;z-index:1;margin:0 0 9px 10px;font-size:13.5px;font-weight:800;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.gcard:hover{transform:translateY(-2px);border-color:rgba(255,138,61,.5)}
+.gcard.on{border-color:#FF8A3D;box-shadow:0 0 0 3px rgba(255,138,61,.18),0 0 18px rgba(255,138,61,.35)}
+.gcard.on::before{content:"✓";position:absolute;top:6px;right:6px;z-index:2;width:18px;height:18px;border-radius:50%;background:#FF8A3D;color:#1a0d05;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.gcard.all{border-style:dashed;border-color:rgba(255,138,61,.55);background:rgba(255,255,255,.03);flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#FFC49A}
+.gcard.all::after{display:none}
+.gcard.all b{margin:0;font-size:13px;text-shadow:none}
+.gcard.all small{font-size:10.5px;color:#8b8b94}
