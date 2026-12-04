@@ -273,12 +273,14 @@ function dailyCard() {
     sb.rpc('daily_recipe_count', { p_key: x.key }).then((r) => { S.dailyAsk = false; if (typeof r.data === 'number') { S.dailyN = { key: x.key, n: r.data }; renderMake(); } }, () => { S.dailyAsk = false; });
   }
   const n = S.dailyN?.key === x.key ? S.dailyN.n : null;
-  const who = n == null ? '' : n > 0 ? `<span class="dl-n">🔥 오늘 ${n}명이 이 레시피로 만들었어요</span>` : '<span class="dl-n">오늘 첫 번째로 만들어 보세요</span>';
-  return `<div class="st-daily${on ? ' on' : ''}"><div class="dl-l"><span class="dl-tag">🎲 오늘의 레시피 · ${x.date}</span><b>${x.emoji} ${esc(x.title)}</b><small>${bits.map(esc).join(' · ')}</small>${who}</div>
+  const who = n == null ? '' : n > 0 ? `<span class="dl-n">${ni('fire', 'ni sm')} 오늘 ${n}명이 이 레시피로 만들었어요</span>` : '<span class="dl-n">오늘 첫 번째로 만들어 보세요</span>';
+  return `<div class="st-daily${on ? ' on' : ''}"><div class="dl-l"><span class="dl-tag">${ni('dice', 'ni sm')} 오늘의 레시피 · ${x.date}</span><b>${esc(x.title)}</b><small>${bits.map(esc).join(' · ')}</small>${who}</div>
     <button class="btn${on ? ' sub' : ''}" data-daily="1">${on ? '✓ 채웠어요' : '이 레시피로 만들기'}</button></div>`;
 }
 const hasLines = () => lines(S.ly.v).length + lines(S.ly.c).length + (S.bridgeOn ? lines(S.ly.b).length : 0) > 0;
 
+/** 공간 묶음 아이콘 (이모지 대신 · 2026-12-05) · STATION_GROUPS 순서 */
+const GRP_ICON = ['cup', 'bag', 'leaf', 'wine', 'bolt', 'sun'];
 function renderMake() {
   if (S.view !== 'make') return;
   seq?.destroy(); seq = null;
@@ -300,7 +302,7 @@ function renderMake() {
         <button class="seq-key" data-giftoff="1" style="margin-top:10px">↩ 일반 보컬곡으로 돌아가기</button></div>` : `      <div class="st-card mk-card">
         <div class="mk-h"><span class="mk-n">1</span>${vocal ? (S.byTheme ? '어떤 이야기 · 감정의 노래인가요?' : '어떤 분위기의 곡인가요?') : '어디서 틀 곡인가요?'}<span class="mk-tag">${vocal && S.byTheme ? 'AUTO BPM &amp; GENRE SYNC' : 'SPACE STATION'}</span></div>
         ${vocal ? `<div class="chips" style="margin-bottom:8px"><button class="chip-b${S.byTheme ? ' on' : ''}" data-bytheme="1">${ni('story', 'ni sm')} 주제 · 감정으로</button><button class="chip-b${S.byTheme ? '' : ' on'}" data-bytheme="0">${ni('station', 'ni sm')} 장소 분위기로</button></div>` : ''}
-        ${vocal && S.byTheme ? `<div class="chips">${THEMES.map(([k, n]) => `<button class="chip-b${r.theme === k ? ' on' : ''}" data-theme="${k}">${esc(n)}</button>`).join('')}</div>` : `<div class="chips st-groups">${STATION_GROUPS.map(([name], i) => `<button class="chip-b grp${i === g ? ' on' : ''}" data-stg="${i}">${esc(name)}${i === selG && i !== g ? ' •' : ''}</button>`).join('')}</div>
+        ${vocal && S.byTheme ? `<div class="chips">${THEMES.map(([k, n]) => `<button class="chip-b${r.theme === k ? ' on' : ''}" data-theme="${k}">${esc(n)}</button>`).join('')}</div>` : `<div class="chips st-groups">${STATION_GROUPS.map(([name], i) => `<button class="chip-b grp${i === g ? ' on' : ''}" data-stg="${i}">${ni(GRP_ICON[i] || 'station', 'ni sm')} ${esc(name.replace(/^\S+\s/, ''))}${i === selG && i !== g ? ' •' : ''}</button>`).join('')}</div>
         <div class="mk-div"></div><div class="chips">${STATION_GROUPS[g][1].map((c) => ST[c]).filter(Boolean).map((s) => `<button class="chip-b${s.code === r.station ? ' on' : ''}" data-st="${s.code}">${esc(s.tag)}</button>`).join('')}</div>`}
       </div>`}
       ${vocal ? lyricsCard() : ''}
