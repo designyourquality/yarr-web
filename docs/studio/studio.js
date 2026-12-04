@@ -11,7 +11,7 @@ import {
 import { ComposeDraft, ChordSlot, composeBars, composeRes } from './seq-core.js?v=20261113';
 import { mountSequencer } from './seq-ui.js?v=20261115';
 import { mountUpload, mountMine, ICONS } from './studio-upload.js?v=20261160';
-import { ni, GENRE_ART, GENRE_TOP } from '../neon/icons.js?v=20261205';
+import { ni, GENRE_ART, GENRE_TOP } from '../neon/icons.js?v=20261206';
 
 const V = '20261205';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
