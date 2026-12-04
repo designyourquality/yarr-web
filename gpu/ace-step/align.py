@@ -19,7 +19,8 @@ ACE-Step 가상환경과 섞이지 않게 이미지 기본 파이썬(/opt/conda)
      받아쓰기가 충분히 알아들었는데(줄 절반 이상 짝) 짝이 없는 줄 = 부르지 않은 줄 → [-1, -1, -1] (서버가 화면에서 빼요)
   출력에 "engine": 2 · "matched": 짝 지은 줄 수 를 더해요.
 실제로 부른 순서 (engine 3 · 같은 날): 가수가 후렴을 더 부르거나 절 순서를 바꾸면 가사 순서로 맞추는 것 자체가 틀려요.
-  5) 받아 적은 낱말을 처음부터 따라가며 지금 부르는 줄을 찾아 "heard": [[시작, 끝, 줄 번호, 닮은 정도], ...] 로 줘요 (서버가 이걸로 MV 구간을 만들어요)."""
+  5) 받아 적은 낱말을 처음부터 따라가며 지금 부르는 줄을 찾아 "heard": [[시작, 끝, 줄 번호, 닮은 정도], ...] 로 줘요 (서버가 이걸로 MV 구간을 만들어요).
+줄 시작 맞추기 (engine 5 · 2026-12-05): 6) 보컬 소리 크기로 줄 시작을 실제 목소리 시작에 맞추고 빠진 반복 줄을 채워요 (아래 vocal_env · snap · fill_missing)."""
 import json
 import re
 import subprocess
@@ -358,6 +359,149 @@ def union_heard(*runs: list) -> list:
     return sorted(keep, key=lambda x: x[0])
 
 
+# ── engine 5 (2026-12-05) · 줄 시작을 실제 목소리 시작에 맞추기 + 빠진 후렴 줄 채우기 ──────────────────────
+# 실제 곡 11개로 잰 결과: 받아쓰기(whisper)는 쉬었다 다시 부르는 줄의 시작을 앞 소절 끝에 붙여 1~2초 일찍 잡고,
+# '메리 메리' → '매니매리' 처럼 받아 적으면 반복 후렴 줄을 통째로 놓쳤어요 (「메리 메리 크리스마스」 2절 · 후렴 2줄).
+# 보컬만 뽑은 소리의 크기(dB)로 '조용함 → 목소리' 가 되는 순간을 찾아 줄 시작을 옮기고,
+# 들린 두 줄 사이에 부르는 순서상 1~3줄이 비었고 그 사이에 목소리가 있으면 그 줄을 끼워 넣어요.
+import numpy as np  # noqa: E402
+
+def vocal_env(v16, hop=0.02):
+    h = int(16000 * hop); n = len(v16) // h
+    e = np.sqrt((v16[:n * h].reshape(n, h) ** 2).mean(1) + 1e-12)
+    ref = np.percentile(e, 95) + 1e-9
+    return 20 * np.log10(e / ref), hop
+
+def _onsets(db, hop, a, b, quiet=-26.0, loud=-20.0, min_quiet=0.15, **_):
+    """[a, b) 안에서 '조용함(min_quiet 이상 · quiet dB 아래) → 목소리(loud dB 위)' 로 바뀌는 시간 (오르기 시작한 칸)"""
+    i0, i1 = max(1, int(a / hop)), min(len(db) - 1, int(b / hop))
+    nq = max(1, int(min_quiet / hop))
+    out = []; q = 0
+    for i in range(max(1, i0 - nq), i1):
+        if db[i] < quiet:
+            q += 1; continue
+        if q >= nq and i >= i0:
+            # 0.3초 안에 loud 를 넘어야 진짜 목소리
+            if (db[i:i + int(0.5 / hop)] > loud).any():
+                out.append(round(i * hop, 2))
+        q = 0
+    return out
+
+def _active(db, hop, a, b, loud=-20.0):
+    i0, i1 = max(0, int(a / hop)), min(len(db), int(b / hop))
+    return float((db[i0:i1] > loud).sum() * hop) if i1 > i0 else 0.0
+
+def _spaced(ons, gap=1.5):
+    """너무 붙은 목소리 시작(한 소절 안의 숨 고르기)은 하나로 (2026-12-05 「새벽 두 시 메시지」: 0.46초 차이 두 줄)"""
+    out = []
+    for t in ons:
+        if not out or t - out[-1] >= gap:
+            out.append(t)
+    return out
+
+def snap(heard, db, hop):
+    """줄 시작을 실제 목소리 시작에 맞춰요.
+    앞으로: 받아쓰기 시작 뒤 0.7초 안쪽만 목소리(앞 줄 꼬리)가 있고 그 뒤에 쉼 → 목소리가 다시 나오는 곳
+    뒤로: 받아쓰기 시작 1.5초 앞에서 이미 목소리가 시작해 쭉 이어지면 → 그 시작"""
+    out = []; prev_end = 0.0
+    for h in heard:
+        s, e = float(h[0]), float(h[1])
+        ns = s
+        if len(h) > 4 and h[4] == 'fill':   # 채운 줄은 이미 목소리 시작에 있어요
+            out.append(list(h)); prev_end = s + 1.0; continue
+        fwd = [t for t in _onsets(db, hop, s, min(s + 4.0, max(e - 0.3, s + 2.5)), min_quiet=0.25) if t > s + 0.05]
+        if fwd and _active(db, hop, s, fwd[0]) < 0.7:
+            ns = fwd[0]
+        else:
+            # 1초 넘게 앞당기는 건 받아쓰기 30초 창 경계(30·60·90초…)에서만 (2026-12-05 「새벽 두 시 메시지」 133.5초 → 131.5 오류)
+            reach = 2.5 if min(s % 30.0, 30.0 - s % 30.0) < 0.4 else 1.0
+            back = [t for t in _onsets(db, hop, max(prev_end, s - reach), s + 0.05, min_quiet=0.4) if t <= s]
+            if back:
+                t = back[-1]
+                if _active(db, hop, t, s, loud=-26.0) >= 0.75 * (s - t):
+                    ns = t
+        if out and ns < out[-1][0] + 0.8:
+            ns = s if s >= out[-1][0] + 0.8 else ns
+        out.append([round(ns, 2), h[1], h[2], h[3]] + list(h[4:]))
+        prev_end = max(ns + 1.0, float(h[1]) - 0.3)
+    return out
+
+def fill_missing(heard, lines, blocks=None, db=None, hop=0.02):
+    """들린 두 줄 사이에 빠진 줄 채우기 (최대 3줄). '앞 줄' 후보 = 가사 순서의 바로 앞 줄 + 받아쓰기에서 실제로 앞에 온 줄(반복 후렴).
+    h1 에서 h2 까지 이어지는 줄 사슬을 찾고, 그 사이에 목소리가 충분할 때만 목소리 시작 시간에 끼워 넣어요."""
+    key = lambda t: ''.join(str(t).split())
+    first = {}
+    for i, l in enumerate(lines):
+        first.setdefault(key(l), i)
+    # 앞 줄 후보: 부르는 순서(반복 포함)에서 바로 앞에 오는 줄
+    pred = {}
+    for a_, b_ in zip(lines, lines[1:]):
+        x, y = first[key(a_)], first[key(b_)]
+        if x != y:
+            pred.setdefault(y, set()).add(x)
+    for x, y in zip(heard, heard[1:]):
+        if y[0] - x[1] < 4.0 and x[2] != y[2]:
+            pred.setdefault(y[2], set()).add(x[2])
+    def chain(h1i, h2i):
+        # h2 앞으로 거슬러 h1 까지 가는 가장 짧은 사슬 (중간 줄 1~3개)
+        frontier = [[h2i]]
+        for _ in range(4):
+            nxt = []
+            for path in frontier:
+                for p in pred.get(path[0], ()):
+                    if p == h1i:
+                        mid = path[:-1]
+                        if 1 <= len(mid) <= 3:
+                            return mid
+                        continue
+                    if p not in path:
+                        nxt.append([p] + path)
+            frontier = nxt
+        return None
+    gaps = sorted(y[0] - x[0] for x, y in zip(heard, heard[1:]) if 0 < y[0] - x[0] < 8)
+    med = gaps[len(gaps) // 2] if gaps else 2.5
+    out = []
+    # 곡 첫 줄들 (2026-12-05 「붕어빵 산타」: 1절 첫 두 줄을 못 알아들었어요) → 첫 들린 줄 앞 목소리 시작에
+    if heard and db is not None and 1 <= heard[0][2] <= 3 and heard[0][2] < len(lines) and first.get(key(lines[0])) == 0:
+        h = heard[0]
+        miss = list(range(0, h[2]))
+        a, b = max(0.0, h[0] - 6.0 * len(miss) - 4), h[0] - 0.4   # 「잘 버텼어」: 첫 줄이 8초 앞
+        ons = _spaced([t for t in _onsets(db, hop, a, b, min_quiet=0.4) if t < b])
+        if ons and b - ons[0] >= 1.5 * len(miss) and _active(db, hop, ons[0], b, loud=-26.0) > 0.5 * (b - ons[0]):
+            # 빠진 줄은 첫 들린 줄 바로 앞 소절들 (더 앞은 전주 허밍 · 애드리브일 때가 많아요)
+            if len(ons) >= len(miss):
+                ts = [round(float(x), 2) for x in ons[-len(miss):]]
+            else:
+                ts = [round(float(x), 2) for x in np.linspace(ons[0], b, len(miss) + 1)[:-1]]
+            for q, t in zip(miss, ts):
+                out.append([t, round(t + 1.5, 2), q, 0.5])
+    for h2 in heard:
+        h1 = out[-1] if out else None
+        miss = chain(h1[2], h2[2]) if h1 is not None and h1[2] != h2[2] else None
+        if miss and db is not None:
+            a = h1[0] + 1.5   # h1 은 이미 목소리 시작에 맞춘 시간 (2026-12-05 「굳은살」: 맞추기 전 시간으로 채워 두 줄이 겹쳤어요)
+            b = h2[0] - 0.4
+            span = h2[0] - h1[0]
+            # 두 줄이 바로 이어 부르는 사이로도 알려져 있으면 자리가 넉넉할 때만 (「하이파이브」: 후렴→후렴 사이에 브리지를 잘못 끼웠어요)
+            direct = h1[2] in pred.get(h2[2], ())
+            lo = (0.85 if direct else 0.6) * med * (len(miss) + 1)
+            # 너무 길게 비면 어디서 부르는지 몰라요 (애드리브 · 간주) → 채우지 않아요
+            if b - a >= 1.2 * len(miss) and lo <= span <= max(2.0 * med * (len(miss) + 1), 12.0):
+                ons = _spaced([t for t in _onsets(db, hop, a, b, min_quiet=0.25) if t < b])
+                act = (db[int(a / hop):int(b / hop)] > -26).mean() if b > a else 0
+                if act > 0.35:
+                    ts = ons[:len(miss)] if len(ons) >= len(miss) else None
+                    # 줄 간격이 평소의 절반도 안 되면 목소리 시작 대신 고르게 (2026-12-05 「새벽 두 시 메시지」)
+                    if ts and any(y - x < 0.5 * med for x, y in zip(ts + [h2[0]], ts[1:] + [h2[0]]) if y > x) :
+                        ts = list(np.linspace(ts[0], b, len(miss) + 1)[:-1])
+                    if ts is None:
+                        t0 = ons[0] if ons else max(a, h1[1] - 0.5)
+                        ts = list(np.linspace(t0, b, len(miss) + 1)[:-1])
+                    for q, t in zip(miss, ts):
+                        out.append([round(float(t), 2), round(float(t) + 1.5, 2), q, 0.5, 'fill'])
+        out.append(list(h2))
+    out.sort(key=lambda x: x[0])
+    return out
 def merge(fa: list, wm: list) -> tuple:
     """강제 정렬 + 받아쓰기 짝 → 최종 줄 시간 · 짝 지은 수. 부르지 않은 줄은 [-1, -1, -1]"""
     n = len(wm)
@@ -425,9 +569,18 @@ def main() -> None:
                         heard = union_heard(heard, heard_lines(lines, heard_words(wav.numpy(), lang)))
                     except Exception as e:   # noqa: BLE001
                         res['vocal_heard_error'] = repr(e)[:200]
+                # engine 5: 보컬 소리로 줄 시작 맞추기 · 빠진 줄 채우기 (실패하면 engine 4 결과 그대로)
+                if wav is not None and res.get('vocals'):
+                    try:
+                        db, hop = vocal_env(wav.numpy().astype('float32'))
+                        heard = fill_missing(snap(heard, db, hop), lines, None, db, hop)
+                        heard = [[float(x[0]), float(x[1]), int(x[2]), float(x[3])] for x in heard]
+                        res['refined'] = True
+                    except Exception as e:   # noqa: BLE001
+                        res['refine_error'] = repr(e)[:200]
                 res['heard'] = heard[:600]   # 실제로 부른 순서
                 res['whisper'] = _whisper()[1] + '/' + _whisper()[2]
-                res['engine'] = 4
+                res['engine'] = 5
             except Exception as e:   # noqa: BLE001
                 res['wm_error'] = repr(e)[:200]
         except Exception as e:   # noqa: BLE001 — 실패하면 아래 받아쓰기로
