@@ -483,3 +483,10 @@ button.mi-tile:hover{border-color:rgba(255,140,0,.35)}
 .vcard.on .vw i{opacity:1;box-shadow:0 0 6px #FF8A3D}
 .mk-go{background:linear-gradient(135deg,#FFB07A,#FF6B3D)!important;color:#1a0d05!important;box-shadow:0 10px 28px rgba(255,107,61,.35)!important;border-radius:16px!important;min-height:56px;font-size:16px!important;font-weight:900!important}
 .mk-go:disabled{background:#2a2a30!important;color:#8b8b94!important;box-shadow:none!important}
+/* 2026-12-05 앱과 같은 라디오 하드웨어 키: 위아래 그라데이션 · 아래 그림자 · 고르면 LED 점 (아이콘 있는 칸은 아이콘이 LED) */
+.studio .chip-b{display:inline-flex;align-items:center;gap:7px;background:linear-gradient(#232429,#1c1d21);border-color:#2e2f36;box-shadow:0 2px 0 #111114;color:#cfcbc5}
+.studio .chip-b::before{content:'';width:7px;height:7px;border-radius:2px;background:#3a3b42;flex:none}
+.studio .chip-b:has(svg)::before,.studio .chip-b#mAllVoices::before{display:none}
+.studio .chip-b.on{color:#fff;background:linear-gradient(#2b221d,#211b17);border-color:#5a3a28;box-shadow:0 2px 0 #111114}
+.studio .chip-b.on::before{background:#ff8a3d;box-shadow:0 0 7px #ff8a3d}
+
