@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="dark">
+<title>YARR 관리 · MV 가사 싱크</title>
+<style>
+  :root { --bg:#0b0b0d; --card:#16161b; --line:#26262e; --tx:#ececf1; --mut:#8b8b96; --acc:#ff8a3d; --ok:#3ecf8e; --bad:#ff5d6c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--tx); font:14px/1.5 -apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+  header { position:sticky; top:0; z-index:5; display:flex; gap:12px; align-items:center; padding:12px 16px; background:#0b0b0dee; border-bottom:1px solid var(--line); }
+  header b { font-size:16px; }
+  header .sp { flex:1; }
+  button { font:inherit; color:var(--tx); background:#22222a; border:1px solid var(--line); border-radius:8px; padding:6px 12px; cursor:pointer; }
+  button:hover { border-color:#3a3a46; }
+  button.pri { background:var(--acc); color:#111; border-color:var(--acc); font-weight:700; }
+  button.ok { background:var(--ok); color:#06140d; border-color:var(--ok); font-weight:700; }
+  button:disabled { opacity:.45; cursor:default; }
+  input[type=search] { font:inherit; color:var(--tx); background:#111116; border:1px solid var(--line); border-radius:8px; padding:6px 10px; width:220px; }
+  main { display:grid; grid-template-columns:minmax(280px,380px) 1fr; gap:16px; padding:16px; }
+  @media (max-width:860px) { main { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  #list { max-height:calc(100vh - 96px); overflow:auto; }
+  .row { display:flex; gap:8px; align-items:center; padding:10px 12px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .row:hover, .row.on { background:#1d1d24; }
+  .row .t { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sc { min-width:34px; text-align:center; border-radius:6px; padding:1px 6px; font-size:12px; font-weight:700; background:#2a2a33; }
+  .sc.hi { background:#5a1f26; color:#ffb3bb; } .sc.mid { background:#4a3417; color:#ffd29e; } .sc.lo { background:#173a2b; color:#9ff0c9; }
+  .fl { font-size:11px; color:var(--mut); }
+  .tabs { display:flex; gap:6px; padding:10px 12px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .tabs button.on { background:#2e2e38; border-color:#4a4a58; }
+  #ed { padding:16px; min-height:300px; }
+  #ed h2 { margin:0 0 4px; font-size:18px; }
+  .mut { color:var(--mut); }
+  audio { width:100%; margin:12px 0; }
+  .ctl { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:8px 0 12px; }
+  #tapBtn { width:100%; padding:22px; font-size:20px; margin:6px 0 12px; }
+  #now { text-align:center; font-size:22px; font-weight:700; min-height:64px; padding:10px; border-radius:10px; background:#101015; margin-bottom:10px; }
+  #now .nx { display:block; font-size:14px; font-weight:400; color:var(--mut); }
+  table { width:100%; border-collapse:collapse; }
+  td { padding:6px 6px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  tr.sec td { color:var(--mut); font-size:12px; padding-top:12px; }
+  tr.cur td { background:#2a1f12; }
+  tr.next td.ln { outline:1px dashed var(--acc); }
+  td.tm { width:150px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  td.tm button { padding:2px 7px; font-size:12px; }
+  td.tm .v { display:inline-block; min-width:46px; cursor:pointer; color:#ffd29e; }
+  td.tm .v.chg { color:var(--ok); font-weight:700; }
+  .msg { padding:8px 12px; border-radius:8px; margin:8px 0; }
+  .msg.err { background:#3a1418; color:#ffb3bb; } .msg.ok { background:#123224; color:#9ff0c9; }
+  kbd { background:#26262e; border-radius:4px; padding:0 5px; font-size:12px; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <b>🎬 MV 가사 싱크 관리</b>
+  <span class="mut" id="who"></span>
+  <span class="sp"></span>
+  <input type="search" id="q" placeholder="곡 제목 찾기">
+  <button id="reload">새로 불러오기</button>
+</header>
+<div id="gate" class="card hidden" style="margin:24px;padding:20px">
+  관리자 계정으로 로그인해야 해요. <a href="listen.html?tab=studio" style="color:var(--acc)">YARR 웹 스튜디오</a>에서 관리자 계정으로 로그인한 뒤 이 페이지를 다시 열어 주세요.
+  <div id="gateMsg" class="mut" style="margin-top:8px"></div>
+</div>
+<main id="app" class="hidden">
+  <section class="card">
+    <div class="tabs" id="tabs">
+      <button data-f="sus" class="on">의심곡</button>
+      <button data-f="all">전체</button>
+      <button data-f="manual">손 보정</button>
+    </div>
+    <div id="list"><div class="row mut">불러오는 중…</div></div>
+  </section>
+  <section class="card" id="ed">
+    <div class="mut">왼쪽에서 곡을 고르세요.<br><br>
+      <b>점수</b>가 높을수록 싱크가 의심돼요. NO_SYNC(정확한 시간 없음) · FAILED · OLD(예전 엔진) · FILLED_n(받아쓰기가 놓쳐 채운 줄 n개) · TIGHT_n(두 줄이 0.8초 안에 붙음) · WAITING(다시 맞추는 중).<br><br>
+      <b>탭으로 맞추기</b>: 곡을 열고 <kbd>탭 시작</kbd> → 노래에 맞춰 줄이 <u>시작될 때마다</u> 큰 버튼이나 <kbd>Space</kbd>. 잘못 누르면 <kbd>←</kbd> 로 한 줄 되돌리기. 줄 시간을 누르면 그 2초 앞부터 들어요. 다 맞추면 <kbd>저장</kbd>.
+    </div>
+  </section>
+</main>
+<script>
+const SB_URL = 'https://ixgwiwohdczeklnurmon.supabase.co';
+const SB_KEY = 'sb_publishable_bTO5xn7Gv3B8rTQxGbopww_qNH6cqkd';   // 공개 키 (권한은 서버가 관리자만 허락해요)
+const FN = `${SB_URL}/functions/v1/house-music/mv-admin`;
+const REACT = 0.15;   // 누르는 반응 시간만큼 앞당겨요
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (t) => (t == null || !isFinite(t) ? '--' : `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`);
+let sb, items = [], filt = 'sus', cur = null, flat = [], tapAt = -1, tapping = false;
+
+function loadSb() {
+  return new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+    s.onload = () => ok(supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } }));
+    s.onerror = no; document.head.appendChild(s);
+  });
+}
+async function call(body) {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) throw Object.assign(new Error('LOGIN'), { code: 'LOGIN' });
+  const r = await fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json', apikey: SB_KEY, authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || `HTTP ${r.status}`), { code: j.error });
+  return j;
+}
+function gate(msg) { $('app').classList.add('hidden'); $('gate').classList.remove('hidden'); $('gateMsg').textContent = msg || ''; }
+
+async function loadList() {
+  $('list').innerHTML = '<div class="row mut">불러오는 중…</div>';
+  try { items = (await call({ action: 'list' })).items || []; }
+  catch (e) { if (e.code === 'LOGIN' || e.code === 'ADMIN_ONLY') return gate(e.code === 'ADMIN_ONLY' ? '지금 계정은 관리자가 아니에요.' : ''); $('list').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; return; }
+  $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
+  renderList();
+}
+function renderList() {
+  const q = $('q').value.trim().toLowerCase();
+  const rows = items.filter((x) => (filt === 'all' || (filt === 'manual' ? x.manual : x.score >= 20)) && (!q || x.title.toLowerCase().includes(q)));
+  $('list').innerHTML = rows.length ? rows.map((x) => {
+    const c = x.manual ? 'lo' : x.score >= 60 ? 'hi' : x.score >= 20 ? 'mid' : 'lo';
+    return `<div class="row${cur?.id === x.id ? ' on' : ''}" data-id="${x.id}"><span class="sc ${c}">${x.manual ? '손' : x.score}</span><span class="t">${esc(x.title)}<br><span class="fl">${esc(x.flags.join(' · ') || '정상')} · ${x.kind === 'make' ? '스튜디오' : '운영'}${x.engine ? ' · e' + x.engine : ''} · ▶${x.plays}</span></span></div>`;
+  }).join('') : '<div class="row mut">없어요 🎉</div>';
+  $('list').querySelectorAll('.row[data-id]').forEach((r) => (r.onclick = () => openSong(r.dataset.id)));
+}
+
+async function openSong(id) {
+  stopTap();
+  $('ed').innerHTML = '<div class="mut">불러오는 중…</div>';
+  let j;
+  try { j = await call({ action: 'get', id }); } catch (e) { $('ed').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; return; }
+  cur = j; renderList();
+  // 줄 목록 (구간 순서 그대로 · 시간 없는 어림 구간이면 줄 시간은 비워 두고 탭으로 채워요)
+  flat = [];
+  (j.sections || []).forEach((s, si) => (s.lines || []).forEach((l, i) => flat.push({ si, key: s.key, text: l, t0: j.exact && s.times ? s.times[i] : null, t: j.exact && s.times ? s.times[i] : null })));
+  const flags = (j.flags || []).join(' · ') || '정상';
+  $('ed').innerHTML = `
+    <h2>${esc(j.title)}</h2>
+    <div class="mut">${j.kind === 'make' ? '스튜디오 곡' : '운영 곡'} · 상태 ${esc(j.sync || '없음')}${j.engine ? ' · engine ' + j.engine : ''} · ${esc(flags)}${j.manual ? ' · 손 보정 ' + esc(String(j.manual).slice(0, 16).replace('T', ' ')) : ''}${j.exact ? '' : ' · <b style="color:#ffd29e">정확한 시간이 없어요 → 탭으로 전부 맞춰 주세요</b>'}</div>
+    <audio id="au" controls preload="auto" src="${esc(j.url || '')}"></audio>
+    <div id="now">&nbsp;</div>
+    <button id="tapBtn" class="pri hidden">이 줄 시작! (Space)</button>
+    <div class="ctl">
+      <button id="tapGo">탭 시작</button>
+      <button id="tapFrom" title="고른 줄부터 다시 맞춰요">고른 줄부터 탭</button>
+      <button id="tapStop" class="hidden">탭 멈춤</button>
+      <span class="sp" style="flex:1"></span>
+      <button id="shiftAll" title="모든 줄을 한꺼번에 옮겨요">전체 ±</button>
+      <button id="undo">되돌리기</button>
+      <button id="auto" title="손 보정을 지우고 GPU 로 다시 자동 맞춤">자동으로 다시</button>
+      <button id="save" class="ok">저장</button>
+    </div>
+    <div id="edMsg"></div>
+    <table id="tb"></table>`;
+  const au = $('au');
+  au.ontimeupdate = () => highlight(au.currentTime);
+  $('tapGo').onclick = () => startTap(0);
+  $('tapFrom').onclick = () => startTap(Math.max(0, selLine));
+  $('tapStop').onclick = stopTap;
+  $('tapBtn').onclick = tap;
+  $('undo').onclick = () => { flat.forEach((x) => (x.t = x.t0)); selLine = -1; renderLines(); msg(''); };
+  $('shiftAll').onclick = () => {
+    const v = parseFloat(prompt('모든 줄을 몇 초 옮길까요? (앞당기기는 음수, 예: -0.5)', '0'));
+    if (!isFinite(v) || !v) return;
+    flat.forEach((x) => { if (x.t != null) x.t = Math.max(0, +(x.t + v).toFixed(2)); }); renderLines();
+  };
+  $('save').onclick = save;
+  $('auto').onclick = autoAgain;
+  selLine = -1; renderLines();
+}
+let selLine = -1;
+function renderLines() {
+  let html = '', lastSi = -1;
+  flat.forEach((x, i) => {
+    if (x.si !== lastSi) { lastSi = x.si; html += `<tr class="sec"><td colspan="3">${esc(x.key)}</td></tr>`; }
+    const chg = x.t0 == null ? x.t != null : Math.abs((x.t ?? -9) - x.t0) > 0.05;
+    html += `<tr data-i="${i}" class="${i === tapAt && tapping ? 'next' : ''}${i === selLine ? ' cur' : ''}">
+      <td class="tm"><button data-d="-0.1">−</button> <span class="v${chg ? ' chg' : ''}" data-p="${i}">${fmt(x.t)}</span> <button data-d="0.1">+</button></td>
+      <td class="ln">${esc(x.text)}</td><td style="width:60px"><button data-s="${i}" title="이 줄 고르기">고르기</button></td></tr>`;
+  });
+  $('tb').innerHTML = html;
+  $('tb').querySelectorAll('button[data-d]').forEach((b) => (b.onclick = () => { const i = +b.closest('tr').dataset.i; if (flat[i].t == null) return; flat[i].t = Math.max(0, +(flat[i].t + parseFloat(b.dataset.d)).toFixed(2)); renderLines(); playAt(flat[i].t - 1.5); }));
+  $('tb').querySelectorAll('.v[data-p]').forEach((s) => (s.onclick = () => { const t = flat[+s.dataset.p].t; if (t != null) playAt(t - 2); }));
+  $('tb').querySelectorAll('button[data-s]').forEach((b) => (b.onclick = () => { selLine = +b.dataset.s; renderLines(); const t = flat[selLine].t; if (t != null) playAt(t - 3); }));
+}
+function playAt(t) { const au = $('au'); au.currentTime = Math.max(0, t); au.play().catch(() => {}); }
+function highlight(now) {
+  let i = -1;
+  for (let k = 0; k < flat.length; k++) if (flat[k].t != null && flat[k].t <= now) i = k;
+  const nx = tapping ? flat[tapAt] : flat[i + 1];
+  $('now').innerHTML = `${esc(i >= 0 ? flat[i].text : '…')}<span class="nx">${tapping ? '다음 탭 → ' : '다음 → '}${esc(nx ? nx.text : '끝')}</span>`;
+  document.querySelectorAll('#tb tr.cur').forEach((r) => { if (+r.dataset.i !== selLine) r.classList.remove('cur'); });
+  const row = document.querySelector(`#tb tr[data-i="${i}"]`); if (row) row.classList.add('cur');
+}
+function startTap(from) {
+  tapping = true; tapAt = from;
+  $('tapBtn').classList.remove('hidden'); $('tapStop').classList.remove('hidden');
+  const start = from > 0 && flat[from - 1].t != null ? flat[from - 1].t - 0.5 : from > 0 && flat[from].t != null ? flat[from].t - 4 : 0;
+  renderLines(); playAt(start); msg(`${from + 1}번째 줄부터 탭해요. 줄이 시작되는 순간 Space (되돌리기 ←)`);
+}
+function stopTap() { tapping = false; $('tapBtn')?.classList.add('hidden'); $('tapStop')?.classList.add('hidden'); $('au')?.pause(); renderLines(); }
+function tap() {
+  if (!tapping || tapAt >= flat.length) return;
+  const t = Math.max(0, +($('au').currentTime - REACT).toFixed(2));
+  if (tapAt > 0 && flat[tapAt - 1].t != null && t < flat[tapAt - 1].t + 0.3) return;   // 두 번 눌림 막기
+  flat[tapAt].t = t; tapAt++;
+  // 뒤 줄이 새 시간보다 앞이면 비워서 다시 탭하게
+  for (let k = tapAt; k < flat.length; k++) if (flat[k].t != null && flat[k].t < t + 0.3) flat[k].t = null;
+  renderLines();
+  if (tapAt >= flat.length) { msg('마지막 줄까지 맞췄어요. 들어 보고 저장하세요.', 'ok'); stopTap(); }
+}
+document.addEventListener('keydown', (e) => {
+  if (!tapping || e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') { e.preventDefault(); tap(); }
+  if (e.code === 'ArrowLeft' && tapAt > 0) { e.preventDefault(); tapAt--; flat[tapAt].t = null; renderLines(); playAt((tapAt > 0 && flat[tapAt - 1].t != null ? flat[tapAt - 1].t : $('au').currentTime - 3) - 0.5); }
+});
+function msg(t, kind) { const m = $('edMsg'); if (m) m.innerHTML = t ? `<div class="msg ${kind || ''}">${esc(t)}</div>` : ''; }
+
+/** 줄 시간 → 서버 구간 (같은 구간끼리 묶고 · 줄 사이 12초 넘게 비면 그 사이는 가사 없는 간주 · 마지막 줄 뒤엔 outro) */
+function buildSections() {
+  const missing = flat.findIndex((x) => x.t == null);
+  if (missing >= 0) throw new Error(`${missing + 1}번째 줄 「${flat[missing].text}」 시간이 비어 있어요`);
+  for (let i = 1; i < flat.length; i++) if (flat[i].t < flat[i - 1].t + 0.3) throw new Error(`${i + 1}번째 줄이 앞 줄보다 빨라요 (0.3초 이상 뒤여야 해요)`);
+  const out = [];
+  if (flat.length && flat[0].t > 1.5) out.push({ key: 'intro', start: 0, lines: [] });
+  let g = null;
+  flat.forEach((x, i) => {
+    const prev = flat[i - 1];
+    if (prev && x.t - prev.t > 12) { out.push(g); g = null; out.push({ key: 'part', start: +(prev.t + Math.min(6, (x.t - prev.t) / 2)).toFixed(1), lines: [] }); }
+    if (!g || g.si !== x.si || g.lines.length >= 16) { if (g) out.push(g); g = { key: x.key === 'narr' ? 'verse' : x.key, si: x.si, lines: [], times: [] }; }
+    g.lines.push(x.text); g.times.push(x.t);
+  });
+  if (g) out.push(g);
+  const last = flat[flat.length - 1];
+  if (last) out.push({ key: 'outro', start: +Math.min(cur.dur - 0.5, last.t + 6).toFixed(1), lines: [] });
+  return out.filter(Boolean).map(({ si, ...s }) => s);
+}
+async function save() {
+  let sections;
+  try { sections = buildSections(); } catch (e) { return msg(e.message, 'err'); }
+  if (!confirm(`「${cur.title}」 줄 시간 ${flat.length}줄을 저장할까요?\n저장하면 손 보정으로 표시되어 자동으로 다시 계산하지 않아요.`)) return;
+  $('save').disabled = true;
+  try {
+    await call({ action: 'save', id: cur.id, sections });
+    flat.forEach((x) => (x.t0 = x.t)); renderLines();
+    msg('저장했어요. 뮤비를 다시 열면 새 시간으로 나와요.', 'ok');
+    const it = items.find((x) => x.id === cur.id); if (it) { it.manual = true; it.score = 0; it.flags = ['MANUAL']; renderList(); }
+  } catch (e) { msg(`저장 못 했어요: ${e.message}`, 'err'); }
+  finally { $('save').disabled = false; }
+}
+async function autoAgain() {
+  if (!confirm(`「${cur.title}」 손 보정을 지우고 GPU 로 다시 자동으로 맞출까요? (1~2분 · GPU 비용 조금)`)) return;
+  try { const j = await call({ action: 'auto', id: cur.id }); msg(`다시 맞추는 중이에요 (${j.kick}). 1~2분 뒤 새로 불러오기를 눌러 주세요.`, 'ok'); }
+  catch (e) { msg(e.message, 'err'); }
+}
+
+$('tabs').querySelectorAll('button').forEach((b) => (b.onclick = () => { filt = b.dataset.f; $('tabs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); renderList(); }));
+$('q').oninput = renderList;
+$('reload').onclick = loadList;
+(async () => {
+  try { sb = await loadSb(); } catch { return gate('로그인 모듈을 불러오지 못했어요. 새로고침해 주세요.'); }
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return gate();
+  $('who').textContent = session.user?.email || '';
+  loadList();
+})();
+</script>
+</body>
+</html>
