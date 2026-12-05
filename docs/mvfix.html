@@ -173,6 +173,7 @@ async function openSong(id) {
 }
 let selLine = -1;
 function renderLines() {
+  if (!$('tb')) return;   // 아직 곡을 안 열었어요
   let html = '', lastSi = -1;
   flat.forEach((x, i) => {
     if (x.si !== lastSi) { lastSi = x.si; html += `<tr class="sec"><td colspan="3">${esc(x.key)}</td></tr>`; }
