@@ -1173,6 +1173,7 @@ body:not([data-tab="chart"]) #xmasBar{display:none!important}
   const toRow = (t) => ({ ...t, rank: null, move: null });
   async function loadRegion(c) {
     region = c; rgUi();
+    filter = 'all';   // 나라를 바꾸면 보컬 · 연주곡 · 매장 필터는 '전체'로 (2026-12-17 · 그 나라에 해당 곡이 없으면 빈 화면이 됐어요)
     const hit = regionCache[c];
     if (hit && Date.now() - hit.at < 5 * 60e3) { regionList = hit.list; regionLoading = false; renderChart(); return; }
     regionList = []; regionLoading = true; renderChart();
@@ -1217,7 +1218,7 @@ body:not([data-tab="chart"]) #xmasBar{display:none!important}
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#rgn [data-rg]'); if (!b) return;
     const c = b.dataset.rg;
-    if (!c) { if (region) { region = ''; regionList = []; regionLoading = false; rgUi(); renderChart(); } return; }
+    if (!c) { if (region) { region = ''; regionList = []; regionLoading = false; filter = 'all'; rgUi(); renderChart(); } return; }
     if (c === region) return;
     const n = RG.find((x) => x[0] === c)[1], g = rgSt[c];
     if (g && !g.open) {
@@ -1231,6 +1232,8 @@ body:not([data-tab="chart"]) #xmasBar{display:none!important}
   async function loadChart() {
     const id = new URLSearchParams(location.search).get('t');
     try {
+      // 2026-12-17: 곡 전용 커버 목록을 먼저(최대 1.5초) 기다려요 → 1위 카드가 옛 사진으로 잠깐 보였다 바뀌지 않게
+      await Promise.race([coversReady, new Promise((ok) => setTimeout(ok, 1500))]);
       if (id) {
         const j = await api({ action: 'track', id });
         shared = j.tracks[0]; chart = j.tracks;
@@ -1855,7 +1858,7 @@ body:not([data-tab="chart"]) #xmasBar{display:none!important}
   const q = new URLSearchParams(location.search);
   const sParam = q.get('s');
   if (sParam && ST['#' + sParam.toUpperCase()]) curStation = '#' + sParam.toUpperCase();
-  loadTrackCovers(); loadChart(); rgLoad();
+  const coversReady = loadTrackCovers(); loadChart(); rgLoad();
   const fkParam = q.get('fork'); // 퍼가기 위젯의 ⚡ 이 곡 변주하기
   if (fkParam && /^[0-9a-f-]{36}$/i.test(fkParam)) { pendingFork = fkParam; go('studio', false); }
   else if (q.get('tab') === 'studio' || (q.has('code') && store.get('yarr_login_for', '') === 'studio')) go('studio', false);
