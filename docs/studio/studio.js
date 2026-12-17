@@ -10,7 +10,7 @@ import {
   VOICE_TUNE_CORE, GIFT_OCC, GIFT_WHO, GIFT_SOUNDS, giftSound, giftTheme, giftGenre, giftTo, giftStory, giftTitle, giftMemHints, giftTone, giftAskOf } from './studio-data.js?v=20261160';
 import { ComposeDraft, ChordSlot, composeBars, composeRes } from './seq-core.js?v=20261113';
 import { mountSequencer } from './seq-ui.js?v=20261115';
-import { mountUpload, mountMine, ICONS } from './studio-upload.js?v=20261160';
+import { mountUpload, mountMine, ICONS } from './studio-upload.js?v=20261217';
 import { ni, GENRE_ART, GENRE_TOP } from '../neon/icons.js?v=20261206';
 
 const V = '20261208';
@@ -838,7 +838,7 @@ function renderResult() {
         <div class="oa-vu${st.ahead > 0 ? ' idle' : ''}"><span>L</span><i><u></u></i></div><div class="oa-vu r${st.ahead > 0 ? ' idle' : ''}"><span>R</span><i><u></u></i></div>
         <div class="oa-prog">${Array.from({ length: 24 }, (_, i) => `<b${i < Math.round(p * 24) ? ' class="on"' : ''}></b>`).join('')}</div></div>
       ${st.ahead > 0 ? `<div class="lcd" style="margin-top:10px"><div class="lcd-1">앞에 ${Number(st.ahead) | 0}곡 대기 중</div><div class="lcd-2">차례가 오면 바로 시작해요</div></div>` : ''}
-      <p class="st-note">${st.ahead > 0 ? '순서를 기다리는 중…' : stage}</p>
+      <p class="st-note">${st.ahead > 0 ? '순서를 기다리는 중…' : (takes.some((t) => t.note === 'CLEARER_RETAKE') || sec > expect + 35) ? (vocal ? '보컬 발음과 사운드를 한 번 더 다듬고 있어요...' : '사운드를 한 번 더 다듬고 있어요...') : stage}</p>
       <p class="st-note">보통 2~5분, 붐비는 시간에는 20분까지 걸려요. 화면을 닫아도 계속 만들어지고, 다시 열면 이어서 볼 수 있어요.${sec > 60 ? ` · ${Math.floor(sec / 60)}분째 기다리는 중` : ''}</p>
       <button class="btn sub" data-r="chart" style="margin-top:8px">기다리는 동안 인기 차트 듣기</button>
     </div>${vocal && lyr ? `<div class="st-card"><h3>이 곡의 가사</h3><div class="lyr">${esc(lyr)}</div></div>` : ''}</div>`;

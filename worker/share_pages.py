@@ -51,7 +51,14 @@ def pool_of(tags, genre) -> str:
     return 'mix'
 
 
+# 곡 전용 커버 (2026-12-17 · 115 SQL tracks.cover_url): 공유 카드도 docs/og/track/<id>.jpg (1200x630) 를 먼저 써요
+TRACK_COVERS: dict = {}
+
+
 def og_image(track_id, tags, genre) -> str:
+    if track_id in TRACK_COVERS:
+        v = TRACK_COVERS[track_id].partition('?')[2]
+        return f'{SITE}/og/track/{track_id}.jpg' + (f'?{v}' if v else '')
     pool = pool_of(tags, genre)
     i = hash31('srv-' + track_id) % COVER_POOLS[pool] + 1
     return f'{SITE}/og/{pool}/{i:02d}.jpg'
@@ -87,16 +94,39 @@ PAGE = '''<!doctype html>
 '''
 
 
-def page(t: dict, artist: str) -> str:
+# 진행 중인 컨테스트 (2026-12-17 Phase 0): 참가곡은 공유 미리보기에 컨테스트 이름을 붙여요 (발표일까지)
+CONTEST = {'id': 'xmas2026', 'name': 'YARR 크리스마스 노래 컨테스트', 'until': '2026-12-25T00:00:00+09:00'}
+
+# 운영 계정 표기 통일 (2026-12-17 확정): 'Yarr 운영팀' → 'YARR STUDIO' · 'YARR Originals' → 'YARR ORIGINALS' (111 SQL 전에도 미리보기는 새 이름으로)
+def display_name(name: str) -> str:
+    k = re.sub(r'\s+', '', name or '').lower()
+    if k in ('yarr운영팀', 'yarr운영자', 'yarrai'):
+        return 'YARR STUDIO'
+    if k == 'yarroriginals':
+        return 'YARR ORIGINALS'
+    return name
+
+
+def page(t: dict, artist: str, contest: str | None = None) -> str:
     tid = t['id']
     title = (t.get('title') or 'YARR 곡').strip()
     genre = (t.get('genre') or '').strip()
     kind = '연주곡' if t.get('is_instrumental') else 'AI로 만든 노래'
+    artist = display_name(artist)
     desc = ' · '.join(x for x in (artist, genre, kind) if x) + ' | YARR AI 음악 차트에서 설치 없이 바로 듣기'
+    if contest:
+        desc = f'{contest} · {desc}'
     listen = f'/listen.html?t={tid}'
     e = lambda s: html.escape(s, quote=True)
-    return PAGE.format(title=e(title), artist=e(artist), desc=e(desc), url=f'{SITE}/s/{tid}',
+    body = PAGE.format(title=e(title), artist=e(artist), desc=e(desc), url=f'{SITE}/s/{tid}',
                        img=og_image(tid, t.get('situation_tags'), genre), listen=e(listen), listen_js='"' + listen + '"')
+    if contest:
+        # 앨범 아트 + [곡 제목 | 컨테스트 제목] 으로 미리보기 (카톡 · SNS)
+        body = body.replace(f'<meta property="og:title" content="🎧 {e(title)} — {e(artist)}">',
+                            f'<meta property="og:title" content="🎄 {e(title)} — {e(artist)} | {e(contest)}">')
+        body = body.replace('<meta property="og:image:alt" content="YARR AI 음악 차트 · AI로 만든 노래">',
+                            f'<meta property="og:image:alt" content="{e(title)} 앨범 아트 · {e(contest)}">')
+    return body
 
 
 UUID = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
@@ -115,12 +145,28 @@ def main():
             break
         start += 1000
     rows = [r for r in rows if not r.get('creator_hidden') and (not r.get('publish_at') or r['publish_at'] <= now)]
+    # 곡 전용 커버 목록 (115 SQL 전이면 빈 채로 · 그림 묶음 카드 그대로)
+    try:
+        for x in (sb.rpc('track_covers').execute().data) or []:
+            if isinstance(x.get('cover_url'), str):
+                TRACK_COVERS[str(x['id'])] = x['cover_url']
+    except Exception as ex:  # noqa: BLE001
+        print('곡 커버 목록 건너뜀:', ex)
 
     names = {}
     ids = sorted({r['creator_id'] for r in rows if r.get('creator_id')})
     for i in range(0, len(ids), 200):
         for u in (sb.table('users').select('id,nickname').in_('id', ids[i:i + 200]).execute().data) or []:
             names[u['id']] = (u.get('nickname') or '').strip()
+
+    # 컨테스트 참가곡 (추천 캐롤 포함) · 기간이 지나면 붙이지 않아요
+    entered = set()
+    if now < datetime.fromisoformat(CONTEST['until']).astimezone(timezone.utc).isoformat():
+        try:
+            for x in (sb.table('contest_entries').select('track_id').eq('contest', CONTEST['id']).execute().data) or []:
+                entered.add(str(x['track_id']))
+        except Exception as ex:  # 컨테스트 표가 없어도 공유 페이지는 만들어요
+            print('컨테스트 참가곡 확인 실패:', ex)
 
     os.makedirs(OUT, exist_ok=True)
     keep, wrote = set(), 0
@@ -129,7 +175,7 @@ def main():
             continue
         name = f"{r['id']}.html"
         keep.add(name)
-        body = page(r, names.get(r.get('creator_id')) or 'YARR 크리에이터')
+        body = page(r, names.get(r.get('creator_id')) or 'YARR 크리에이터', CONTEST['name'] if str(r['id']) in entered else None)
         path = os.path.join(OUT, name)
         old = open(path, encoding='utf-8').read() if os.path.exists(path) else None
         if old != body:

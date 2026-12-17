@@ -84,7 +84,7 @@ h2{margin:0;font-size:28px;font-weight:900;line-height:1.25}
 .cr{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:12px 16px;text-decoration:none;color:#f4f4f5}
 .cr:hover{color:#f4f4f5;border-color:rgba(255,138,61,.45)}
 .cr .rk{width:28px;text-align:center;font-size:18px;font-weight:900;color:#c4c4cc}.cr .rk.top{color:#FF8A3D}
-.cr .cv{width:48px;height:48px;border-radius:12px;background:#17181d center/cover no-repeat;flex:none}
+.cr .cv{width:48px;height:48px;border-radius:12px;background:#17181d center/cover no-repeat;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 2px 6px rgba(0,0,0,.4)}
 .cr .tx{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.cr .tx b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cr .tx small{font-size:13px;color:#8b8b94;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cr .ai{font-size:10.5px;font-weight:700;color:#a1a1aa;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:2px}
 .cr .pb{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,138,61,.5);background:rgba(255,138,61,.12);display:flex;align-items:center;justify-content:center;flex:none;color:#FFB07A}
@@ -216,7 +216,11 @@ footer a{color:#a1a1aa}
     if (g.includes('레게') || g.includes('트로피컬')) return 'summer_beach'; if (g.includes('어쿠스틱') || g.includes('포크')) return 'hangang_picnic'; if (g.includes('피아노')) return 'dawn_mood';
     return 'mix';
   };
-  const cover = (t, small = true) => { const p = poolOf(t), n = COVER_POOLS[p]; return `/covers/${p}/${small ? 's/' : ''}${String(hash31('srv-' + t.id) % n + 1).padStart(2, '0')}.webp`; };
+  // 곡 전용 커버 (2026-12-17 · 115 SQL): 있으면 먼저 (listen.html 과 같아요)
+  const TRACK_COVERS = {};
+  const coversReady = fetch('https://ixgwiwohdczeklnurmon.supabase.co/rest/v1/rpc/track_covers', { method: 'POST', headers: { apikey: 'sb_publishable_bTO5xn7Gv3B8rTQxGbopww_qNH6cqkd', 'content-type': 'application/json' }, body: '{}' })
+    .then((r) => r.json()).then((rows) => { (Array.isArray(rows) ? rows : []).forEach((x) => { if (typeof x.cover_url === 'string' && x.cover_url.startsWith('/covers/track/')) TRACK_COVERS[x.id] = x.cover_url; }); }).catch(() => {});
+  const cover = (t, small = true) => { const own = TRACK_COVERS[t.id]; if (own) return small ? own.replace('/covers/track/', '/covers/track/s/') : own; const p = poolOf(t), n = COVER_POOLS[p]; return `/covers/${p}/${small ? 's/' : ''}${String(hash31('srv-' + t.id) % n + 1).padStart(2, '0')}.webp`; };
   const stPhoto = (code) => { const k = code.replace('#', '').toLowerCase(), a = COVER_ALIAS[k]; return `/covers/${COVER_POOLS[k] ? k : a ? a[0] : 'mix'}/s/${a ? String(a[1]).padStart(2, '0') : '01'}.webp`; };
 
   // 장르 (네온 그림 · 누르면 스튜디오)
@@ -246,7 +250,7 @@ footer a{color:#a1a1aa}
   $('trustGrid').innerHTML = TR.map(([t, b, d]) => `<div class="tc">${ni(d, 'ni lg')}<b>${t}</b><span>${b}</span></div>`).join('');
 
   // 차트 1위 · TOP 5 (서버 실제 순위만)
-  api({ action: 'chart', limit: 5 }).then((j) => {
+  Promise.all([api({ action: 'chart', limit: 5 }), Promise.race([coversReady, new Promise((ok) => setTimeout(ok, 1500))])]).then(([j]) => {
     const T = (j.tracks || []).slice(0, 5);
     if (!T.length) { $('chartList').innerHTML = '<p class="muted">차트를 불러오지 못했어요. <a href="listen.html">듣기 페이지</a>에서 확인해 주세요.</p>'; $('no1Title').textContent = 'YARR 차트'; return; }
     const t = T[0];
