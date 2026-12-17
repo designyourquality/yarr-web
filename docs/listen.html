@@ -1040,7 +1040,8 @@ body:not([data-tab="chart"]) #xmasBar{display:none!important}
   // ---------- 차트 ----------
   let chart = [], shown = [], filter = 'all', counts = {}, shared = null, chartDone = false, query = '', found = [];
   // 나라 탭 (2026-12-17): '' = GLOBAL · KR · JP · US → 그 나라 차트 (114 SQL chart_by_country: 그 나라 리스너 점수 + 그 나라 말 노래 · 같은 점수면 최신순)
-  let region = '', regionList = [], regionPool = [];
+  let region = '', regionList = [], regionPool = [], regionLoading = false;
+  const regionCache = {};   // 한 번 본 나라 차트는 바로 다시 보여 줘요 (5분 · 2026-12-17)
   // 🆕 신곡 48시간 루키 슬롯 (2026-12-17 · 앱과 같아요): 공개 48시간 안 된 크리에이터 신곡 → 5 · 10 · 15번째 · 번호 없는 NEW
   const ROOKIE_SLOTS = [5, 10, 15];
   let rookies = [];
@@ -1065,6 +1066,12 @@ body:not([data-tab="chart"]) #xmasBar{display:none!important}
     } catch { /* 루키가 없어도 차트는 그대로 */ }
   }
   function renderChart() {
+    // 나라 차트를 받는 중에는 '곡 없음' 대신 빈 줄 모양만 (2026-12-17 · 전에는 받는 도중에 '조건에 맞는 곡이 없어요'가 보였어요)
+    if (region && regionLoading && !regionList.length && !query) {
+      $('chartList').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+      $('moreWrap').style.display = 'none';
+      return;
+    }
     // 🔍 찾는 중이면 찾은 곡 (2026-11-12) · 나라 탭이면 그 나라 차트 (2026-12-17)
     let base = query ? found : region ? regionList : chart;
     // 🆕 GLOBAL 전체에서만 신곡 루키를 5 · 10 · 15번째 자리에 (원래 자리에서는 빼요 · 두 번 안 보이게)
@@ -1162,24 +1169,39 @@ body:not([data-tab="chart"]) #xmasBar{display:none!important}
     return g && g.open && g.listeners_7d >= (g.min_listeners || 1) ? `${n} 리스너 7일 재생 기준` : `${n} 리스너가 모이는 동안 ${LANG_OF[region]} 노래 · 최신순`;
   }
   // 나라 차트 불러오기: 서버 순위(id)를 받아 TOP 100 곡 정보와 이어 붙여요 (TOP 100 을 다 받은 뒤)
+  // 나라 차트 (2026-12-17 빠르게): 나라 순위(id)를 먼저 받고 → 이미 있는 곡으로 바로 그리고 → 빠진 곡은 한꺼번에(8곡씩 동시) 받아 채워요
+  const toRow = (t) => ({ ...t, rank: null, move: null });
   async function loadRegion(c) {
-    region = c; rgUi(); regionList = [];
-    $('chartList').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    region = c; rgUi();
+    const hit = regionCache[c];
+    if (hit && Date.now() - hit.at < 5 * 60e3) { regionList = hit.list; regionLoading = false; renderChart(); return; }
+    regionList = []; regionLoading = true; renderChart();
     try {
-      for (let n = 0; n < 4 && !chartDone; n++) if (!(await loadMoreChart())) break;
       const r = await fetch(`${SB_URL}/rest/v1/rpc/chart_by_country`, { method: 'POST', headers: { apikey: SB_KEY, authorization: `Bearer ${SB_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ p_country: c, p_limit: 100 }) });
       const rows = await r.json();
-      const ids = (Array.isArray(rows) ? rows : []).map((x) => x.id);
+      if (!Array.isArray(rows)) throw new Error('rows');
+      const ids = rows.map((x) => x.id);
       const pool = new Map([...chart, ...rookies, ...regionPool].map((t) => [t.id, t]));
-      // TOP 100 밖 곡(그 나라 말 신곡 등)은 한 곡씩 받아요 · 6곡씩 나눠서 · 최대 40곡 (재생 주소는 서버가 만들어 줘요)
-      const miss = ids.filter((id) => !pool.has(id)).slice(0, 40);
-      for (let i = 0; i < miss.length && region === c; i += 6) {
-        const got = await Promise.all(miss.slice(i, i + 6).map((id) => api({ action: 'track', id }).then((j) => j.tracks[0]).catch(() => null)));
-        got.forEach((t) => { if (t) { pool.set(t.id, t); regionPool.push(t); } });
+      const paint = () => { if (region === c) { regionList = ids.map((id) => pool.get(id)).filter(Boolean).map(toRow); renderChart(); } };
+      paint();   // 이미 받은 곡으로 먼저 보여 줘요
+      // 빠진 곡: 많으면 TOP 100 나머지 페이지를 한꺼번에, 그래도 빠진 곡은 한 곡씩 (8곡 동시 · 최대 60곡)
+      if (ids.some((id) => !pool.has(id)) && !chartDone) {
+        const offs = []; for (let o = chart.length; o < 100; o += 30) offs.push(o);
+        const pages = await Promise.all(offs.map((o) => api({ action: 'chart', limit: Math.min(30, 100 - o), offset: o }).then((j) => j.tracks || []).catch(() => [])));
+        const seen = new Set(chart.map((t) => t.id));
+        pages.flat().forEach((t) => { if (!seen.has(t.id)) { seen.add(t.id); chart.push(t); } pool.set(t.id, t); });
+        chartDone = chart.length >= 100 || pages.some((p) => p.length < 30);
+        paint();
       }
-      if (region === c) regionList = ids.map((id) => pool.get(id)).filter(Boolean).map((t) => ({ ...t, rank: null, move: null }));
-    } catch { toast('나라별 차트를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'); }
-    if (region === c) renderChart();
+      const miss = ids.filter((id) => !pool.has(id)).slice(0, 60);
+      for (let i = 0; i < miss.length && region === c; i += 8) {
+        const got = await Promise.all(miss.slice(i, i + 8).map((id) => api({ action: 'track', id }).then((j) => j.tracks[0]).catch(() => null)));
+        got.forEach((t) => { if (t) { pool.set(t.id, t); regionPool.push(t); } });
+        paint();
+      }
+      regionCache[c] = { at: Date.now(), list: ids.map((id) => pool.get(id)).filter(Boolean).map(toRow) };
+    } catch { if (region === c) toast('나라별 차트를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'); }
+    if (region === c) { regionLoading = false; renderChart(); }
   }
   async function rgLoad() {
     rgUi();
@@ -1195,7 +1217,7 @@ body:not([data-tab="chart"]) #xmasBar{display:none!important}
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#rgn [data-rg]'); if (!b) return;
     const c = b.dataset.rg;
-    if (!c) { if (region) { region = ''; regionList = []; rgUi(); renderChart(); } return; }
+    if (!c) { if (region) { region = ''; regionList = []; regionLoading = false; rgUi(); renderChart(); } return; }
     if (c === region) return;
     const n = RG.find((x) => x[0] === c)[1], g = rgSt[c];
     if (g && !g.open) {
